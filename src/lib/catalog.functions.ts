@@ -460,7 +460,7 @@ export const enrichTitle = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const t = (await supabaseAdmin.from("titles").select("*").eq("id", data.id).maybeSingle()).data;
-    if (!t || t.synopsis) return { updated: false };
+    if (!t || t.synopsis) return { patch: null };
     const kind = t.kind as Kind;
     const norm = slugify(t.name);
     const pages = await wikiSearch(`${t.name} ${HINT[kind]}`, 10);
@@ -491,8 +491,8 @@ export const enrichTitle = createServerFn({ method: "POST" })
       if (y) patch.year = y;
     }
     if (s && t.genres.length === 0) patch.genres = genresFrom(`${s.description}. ${s.extract}`);
-    await supabaseAdmin.from("titles").update(patch).eq("id", t.id);
-    return { updated: true };
+    // Read-only: the shared catalog is never changed on behalf of a visitor.
+    return { patch };
   });
 
 export type FilmCastMember = { actor: string; character: string | null; image: string | null };

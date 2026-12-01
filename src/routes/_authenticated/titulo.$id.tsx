@@ -49,7 +49,8 @@ function TitlePage() {
   const { data: info } = useSuspenseQuery(titleQuery(id));
   const { data: entry } = useQuery(myEntryQuery(me.id, id));
   const { data: posts } = useQuery(titlePostsQuery(id));
-  const t = info.title;
+  const [extra, setExtra] = useState<{ synopsis: string; year?: number; genres?: string[] } | null>(null);
+  const t = info.title && extra ? { ...info.title, ...extra } : info.title;
   const [review, setReview] = useState("");
   const [spoiler, setSpoiler] = useState(false);
   const [rec, setRec] = useState(false);
@@ -57,14 +58,11 @@ function TitlePage() {
   const [tab, setTab] = useState<Tab>("sobre");
 
   // Titles imported from the spreadsheets start without a synopsis: fetch it automatically.
-  const needsInfo = !!t && !t.synopsis;
+  const needsInfo = !!info.title && !info.title.synopsis;
   useEffect(() => {
     if (!needsInfo) return;
     enrichTitle({ data: { id } })
-      .then(() => {
-        qc.invalidateQueries({ queryKey: ["title", id] });
-        qc.invalidateQueries({ queryKey: ["titles"] });
-      })
+      .then((r) => setExtra(r.patch))
       .catch(() => {
         /* keeps the placeholder; will retry on the next visit */
       });

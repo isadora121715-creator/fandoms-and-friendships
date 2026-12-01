@@ -125,15 +125,17 @@ export const episodeStats = createServerFn({ method: "POST" })
       if (r.best_character) g.chars.set(r.best_character, (g.chars.get(r.best_character) ?? 0) + 1);
       by.set(k, g);
     }
-    return [...by.values()].map((g) => {
+    // Hide episodes with too few votes so no individual's rating can be worked out.
+    const MIN_VOTES = 3;
+    return [...by.values()].filter((g) => g.n >= MIN_VOTES).map((g) => {
       const top = [...g.chars.entries()].sort((a, b) => b[1] - a[1])[0];
       return {
         season: g.s,
         episode: g.e,
         avg: g.n ? Math.round((g.sum / g.n) * 10) / 10 : null,
         votes: g.n,
-        topCharacter: top?.[0] ?? null,
-        topCharacterVotes: top?.[1] ?? 0,
+        topCharacter: top && top[1] >= MIN_VOTES ? top[0] : null,
+        topCharacterVotes: top && top[1] >= MIN_VOTES ? top[1] : 0,
       };
     });
   });
