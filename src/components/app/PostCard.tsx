@@ -25,7 +25,7 @@ export function PostCard({ p, meId }: { p: FeedPost; meId: string }) {
       (
         await supabase
           .from("comments")
-          .select("*, profiles(username,display_name,avatar_hue)")
+          .select("*, profiles(username,display_name,avatar_hue,avatar_url)")
           .eq("post_id", p.id)
           .order("created_at")
       ).data ?? [],
@@ -83,7 +83,7 @@ export function PostCard({ p, meId }: { p: FeedPost; meId: string }) {
       <div className="flex items-center gap-3">
         {u && (
           <Link to="/u/$username" params={{ username: u.username }}>
-            <Avatar name={u.display_name} hue={u.avatar_hue} />
+            <Avatar name={u.display_name} hue={u.avatar_hue} src={u.avatar_url} />
           </Link>
         )}
         <div className="flex-1 text-sm">
@@ -157,10 +157,19 @@ export function PostCard({ p, meId }: { p: FeedPost; meId: string }) {
       {open && (
         <div className="mt-3 space-y-2 border-t border-border pt-3">
           {comments.data?.map((c) => {
-            const cu = c.profiles as unknown as { display_name: string; avatar_hue: number } | null;
+            const cu = c.profiles as unknown as {
+              display_name: string;
+              avatar_hue: number;
+              avatar_url: string | null;
+            } | null;
             return (
               <div key={c.id} className="flex gap-2 text-sm">
-                <Avatar name={cu?.display_name ?? "?"} hue={cu?.avatar_hue ?? 270} size={24} />
+                <Avatar
+                  name={cu?.display_name ?? "?"}
+                  hue={cu?.avatar_hue ?? 270}
+                  src={cu?.avatar_url}
+                  size={24}
+                />
                 <p>
                   <b>{cu?.display_name}</b> {c.body}
                 </p>

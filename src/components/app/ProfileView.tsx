@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Heart, Pencil } from "lucide-react";
+import { Camera, Heart, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/lib/db";
 import { Avatar, Poster, Stars } from "./bits";
 import { PostCard } from "./PostCard";
+import { AvatarPicker } from "./AvatarPicker";
 
 type Tab = Kind | "posts" | "salvos";
 const tabs: { k: Tab; l: string; own?: boolean }[] = [
@@ -32,6 +33,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   const { data: posts } = useQuery({ ...userPostsQuery(p?.id ?? ""), enabled: !!p });
   const [tab, setTab] = useState<Tab>("jogo");
   const [editing, setEditing] = useState(false);
+  const [pickingAvatar, setPickingAvatar] = useState(false);
   const isMe = p?.id === me.id;
   const { data: saved } = useQuery({
     ...savedPostsQuery(me.id),
@@ -59,7 +61,22 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   return (
     <div>
       <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-        <Avatar name={p.display_name} hue={p.avatar_hue} size={96} />
+        {isMe ? (
+          <button
+            type="button"
+            onClick={() => setPickingAvatar(!pickingAvatar)}
+            className="group relative rounded-full"
+            aria-label="Trocar foto do perfil"
+            title="Trocar foto do perfil"
+          >
+            <Avatar name={p.display_name} hue={p.avatar_hue} size={96} src={p.avatar_url} />
+            <span className="absolute bottom-0 right-0 grid h-8 w-8 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow transition group-hover:scale-110">
+              <Camera className="h-4 w-4" />
+            </span>
+          </button>
+        ) : (
+          <Avatar name={p.display_name} hue={p.avatar_hue} size={96} src={p.avatar_url} />
+        )}
         <div className="flex-1">
           <h1 className="text-3xl font-extrabold">
             {p.display_name}{" "}
@@ -102,6 +119,27 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
           )}
         </div>
       </div>
+      {pickingAvatar && isMe && (
+        <div className="mt-5 max-w-xl rounded-xl border border-border bg-card p-4">
+          <div className="mb-2 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setPickingAvatar(false)}
+              aria-label="Fechar"
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <AvatarPicker
+            p={p}
+            name={p.display_name}
+            hue={p.avatar_hue}
+            setHue={() => {}}
+            showHue={false}
+          />
+        </div>
+      )}
       {editing && isMe && <EditProfile p={p} onDone={() => setEditing(false)} />}
 
       {favs.length > 0 && (
@@ -221,20 +259,7 @@ function EditProfile({ p, onDone }: { p: Profile; onDone: () => void }) {
   });
   return (
     <div className="mt-6 max-w-xl space-y-3 rounded-xl border border-border bg-card p-4">
-      <div className="flex items-center gap-3">
-        <Avatar name={name || p.username} hue={hue} size={48} />
-        <label className="flex-1 text-xs text-muted-foreground">
-          Cor do avatar
-          <input
-            type="range"
-            min={0}
-            max={359}
-            value={hue}
-            onChange={(e) => setHue(Number(e.target.value))}
-            className="w-full"
-          />
-        </label>
-      </div>
+      <AvatarPicker p={p} name={name} hue={hue} setHue={setHue} />
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}

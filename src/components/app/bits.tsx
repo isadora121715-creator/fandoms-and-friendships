@@ -222,10 +222,24 @@ export function Stars({
   );
 }
 
-export function Avatar({ name, hue, size = 40 }: { name: string; hue: number; size?: number }) {
+/** Profile picture: the uploaded photo / character image when there is one, else a coloured initial. */
+export function Avatar({
+  name,
+  hue,
+  size = 40,
+  src,
+}: {
+  name: string;
+  hue: number;
+  size?: number;
+  src?: string | null | undefined;
+}) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  const showPhoto = !!src && !failed;
   return (
     <div
-      className="grid shrink-0 place-items-center rounded-full font-display font-bold ring-2 ring-primary/40"
+      className="relative grid shrink-0 place-items-center overflow-hidden rounded-full font-display font-bold ring-2 ring-primary/40"
       style={{
         width: size,
         height: size,
@@ -233,7 +247,18 @@ export function Avatar({ name, hue, size = 40 }: { name: string; hue: number; si
         background: `linear-gradient(135deg, oklch(0.6 0.2 ${hue}), oklch(0.45 0.15 ${hue + 60}))`,
       }}
     >
-      {name[0]}
+      {showPhoto ? (
+        <img
+          src={src!}
+          alt={name}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="absolute inset-0 h-full w-full object-cover object-top"
+        />
+      ) : (
+        name[0]
+      )}
     </div>
   );
 }

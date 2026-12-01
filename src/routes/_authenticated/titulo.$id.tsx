@@ -8,6 +8,7 @@ import { Shell } from "@/components/app/Shell";
 import { Avatar, CoverImage, Poster, Stars } from "@/components/app/bits";
 import { PostCard } from "@/components/app/PostCard";
 import { SeriesCharacters, SeriesEpisodes } from "@/components/app/Series";
+import { FilmCast } from "@/components/app/FilmCast";
 import { enrichTitle } from "@/lib/catalog.functions";
 import { setWallpaper, useWallpaper } from "@/lib/prefs";
 import {
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/_authenticated/titulo/$id")({
   component: TitlePage,
 });
 
-type Tab = "sobre" | "episodios" | "resenha" | "comunidade";
+type Tab = "sobre" | "episodios" | "elenco" | "resenha" | "comunidade";
 
 function TitlePage() {
   const { id } = Route.useParams();
@@ -134,6 +135,7 @@ function TitlePage() {
   const kind = t.kind as Kind;
   const tabs: { k: Tab; l: string }[] = [
     { k: "sobre", l: "Sobre" },
+    ...(kind === "filme" ? [{ k: "elenco" as const, l: "Elenco" }] : []),
     ...(kind === "serie" ? [{ k: "episodios" as const, l: "Episódios" }] : []),
     { k: "resenha", l: "Sua resenha" },
     { k: "comunidade", l: `Comunidade${posts?.length ? ` (${posts.length})` : ""}` },
@@ -310,9 +312,19 @@ function TitlePage() {
           </>
         )}
 
+        {tab === "elenco" && kind === "filme" && (
+          <FilmCast
+            titleId={id}
+            userId={me.id}
+            rating={Number(entry?.rating ?? 0)}
+            onRate={(v) => save.mutate({ rating: v })}
+          />
+        )}
+
         {tab === "episodios" && kind === "serie" && (
           <SeriesEpisodes
             titleId={id}
+            userId={me.id}
             progress={{ season: entry?.season ?? null, episode: entry?.episode ?? null }}
             saving={save.isPending}
             onProgress={(season, episode) =>
@@ -424,7 +436,7 @@ function Recommend({
             onClick={() => setTo(f.id)}
             className={`flex items-center gap-2 rounded-full border py-0.5 pl-0.5 pr-3 text-xs ${to === f.id ? "border-secondary bg-secondary/20" : "border-border"}`}
           >
-            <Avatar name={f.display_name} hue={f.avatar_hue} size={24} />
+            <Avatar name={f.display_name} hue={f.avatar_hue} size={24} src={f.avatar_url} />
             {f.display_name}
           </button>
         ))}

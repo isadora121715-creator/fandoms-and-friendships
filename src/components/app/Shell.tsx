@@ -114,7 +114,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <AppearanceMenu />
             {me && (
               <Link to="/perfil" className="hidden items-center gap-2 text-sm md:flex">
-                <Avatar name={me.display_name} hue={me.avatar_hue} size={28} />
+                <Avatar name={me.display_name} hue={me.avatar_hue} size={28} src={me.avatar_url} />
                 <span className="hidden lg:inline">@{me.username}</span>
               </Link>
             )}

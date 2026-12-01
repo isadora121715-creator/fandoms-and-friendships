@@ -9,7 +9,7 @@ export type LibEntry = Database["public"]["Tables"]["library_entries"]["Row"] & 
   titles: Title | null;
 };
 export type FeedPost = Database["public"]["Tables"]["posts"]["Row"] & {
-  profiles: Pick<Profile, "id" | "username" | "display_name" | "avatar_hue"> | null;
+  profiles: Pick<Profile, "id" | "username" | "display_name" | "avatar_hue" | "avatar_url"> | null;
   titles: Title | null;
   post_likes: { user_id: string }[];
   comments: { count: number }[];
@@ -95,7 +95,7 @@ export const titleQuery = (id: string) =>
   });
 
 const POST_SELECT =
-  "*, profiles(id,username,display_name,avatar_hue), titles(*), post_likes(user_id), comments(count)";
+  "*, profiles(id,username,display_name,avatar_hue,avatar_url), titles(*), post_likes(user_id), comments(count)";
 
 export const feedQuery = (scope: "seguindo" | "todos", userId: string) =>
   queryOptions({
@@ -236,7 +236,7 @@ export const recsQuery = (userId: string) =>
         await supabase
           .from("recommendations")
           .select(
-            "*, titles(*), from:profiles!recommendations_from_user_fkey(username,display_name,avatar_hue)",
+            "*, titles(*), from:profiles!recommendations_from_user_fkey(username,display_name,avatar_hue,avatar_url)",
           )
           .eq("to_user", userId)
           .order("created_at", { ascending: false })
@@ -245,7 +245,7 @@ export const recsQuery = (userId: string) =>
         id: string;
         message: string;
         titles: Title;
-        from: Pick<Profile, "username" | "display_name" | "avatar_hue">;
+        from: Pick<Profile, "username" | "display_name" | "avatar_hue" | "avatar_url">;
       }[],
   });
 

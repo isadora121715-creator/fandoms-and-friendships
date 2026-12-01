@@ -209,6 +209,7 @@ function Discover() {
                   <Avatar
                     name={current.profile.display_name}
                     hue={current.profile.avatar_hue}
+                    src={current.profile.avatar_url}
                     size={64}
                   />
                   <div>

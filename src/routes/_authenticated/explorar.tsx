@@ -82,7 +82,7 @@ function Explore() {
               params={{ username: u.username }}
               className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-4 text-sm"
             >
-              <Avatar name={u.display_name} hue={u.avatar_hue} size={28} />
+              <Avatar name={u.display_name} hue={u.avatar_hue} size={28} src={u.avatar_url} />
               {u.display_name} <span className="text-muted-foreground">@{u.username}</span>
             </Link>
           ))}

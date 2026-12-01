@@ -494,3 +494,108 @@ export const enrichTitle = createServerFn({ method: "POST" })
     await supabaseAdmin.from("titles").update(patch).eq("id", t.id);
     return { updated: true };
   });
+
+export type FilmCastMember = { actor: string; character: string | null; image: string | null };
+
+async function wikidata<T>(params: Record<string, string>): Promise<T> {
+  const url = new URL("https://www.wikidata.org/w/api.php");
+  Object.entries({ format: "json", ...params }).forEach(([k, v]) => url.searchParams.set(k, v));
+  const res = await fetch(url, { headers: UA });
+  const text = (await res.text()).trimStart();
+  if (!res.ok || !text.startsWith("{")) throw new Error("Wikidata indisponível agora.");
+  return JSON.parse(text) as T;
+}
+
+type WdClaim = {
+  mainsnak: { datavalue?: { value: unknown } };
+  qualifiers?: Record<string, { datavalue?: { value: unknown } }[]>;
+};
+type WdEntity = {
+  labels?: Record<string, { value: string }>;
+  claims?: Record<string, WdClaim[]>;
+};
+
+/** Wikidata item of a film's Wikipedia page (Portuguese first, then English). */
+async function filmItem(t: { name: string; year: number }) {
+  for (const host of ["pt", "en"] as const) {
+    const page = pickPage(
+      await searchPages(host, `${t.name} ${host === "pt" ? HINT.filme : EN_HINT.filme}`),
+      t,
+      host === "pt" ? KIND_RE.filme : EN_KIND_RE.filme,
+    );
+    if (!page) continue;
+    const r = await wikiApi(host, {
+      action: "query",
+      titles: page.title,
+      redirects: "1",
+      prop: "pageprops",
+      ppprop: "wikibase_item",
+    });
+    const qid = (r?.query?.pages?.[0] as { pageprops?: { wikibase_item?: string } } | undefined)
+      ?.pageprops?.wikibase_item;
+    if (qid) return qid;
+  }
+  return null;
+}
+
+/**
+ * Main cast of a film from Wikidata: actor, the role they play and a photo (Wikimedia Commons).
+ * Throws when the sources are unreachable, so the browser doesn't remember an empty list.
+ */
+export const filmCast = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => z.object({ id: z.string().min(1).max(200) }).parse(d))
+  .handler(async ({ data, context }): Promise<FilmCastMember[]> => {
+    const t = (
+      await context.supabase
+        .from("titles")
+        .select("name, kind, year")
+        .eq("id", data.id)
+        .maybeSingle()
+    ).data;
+    if (!t || t.kind !== "filme") return [];
+    const qid = await filmItem(t);
+    if (!qid) return [];
+    const film = await wikidata<{ entities: Record<string, WdEntity> }>({
+      action: "wbgetentities",
+      ids: qid,
+      props: "claims",
+    });
+    const cast = (film.entities[qid]?.claims?.["P161"] ?? []).slice(0, 16).map((c) => ({
+      actor: (c.mainsnak.datavalue?.value as { id?: string } | undefined)?.id ?? null,
+      role:
+        (c.qualifiers?.["P453"]?.[0]?.datavalue?.value as { id?: string } | undefined)?.id ?? null,
+      roleText: (c.qualifiers?.["P4633"]?.[0]?.datavalue?.value as string | undefined) ?? null,
+    }));
+    const ids = [
+      ...new Set(cast.flatMap((c) => [c.actor, c.role]).filter((x): x is string => !!x)),
+    ];
+    if (!ids.length) return [];
+    const ents = (
+      await wikidata<{ entities: Record<string, WdEntity> }>({
+        action: "wbgetentities",
+        ids: ids.join("|"),
+        props: "labels|claims",
+        languages: "pt-br|pt|en",
+      })
+    ).entities;
+    const label = (id: string | null) => {
+      const l = id ? ents[id]?.labels : undefined;
+      return l?.["pt-br"]?.value ?? l?.["pt"]?.value ?? l?.["en"]?.value ?? null;
+    };
+    const photo = (id: string | null) => {
+      const f = id
+        ? (ents[id]?.claims?.["P18"]?.[0]?.mainsnak.datavalue?.value as string | undefined)
+        : undefined;
+      return f
+        ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f.replace(/ /g, "_"))}?width=200`
+        : null;
+    };
+    return cast
+      .map((c) => ({
+        actor: label(c.actor),
+        character: c.role ? label(c.role) : c.roleText,
+        image: photo(c.actor),
+      }))
+      .filter((c): c is FilmCastMember => !!c.actor);
+  });

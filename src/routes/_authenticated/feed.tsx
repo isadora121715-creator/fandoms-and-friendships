@@ -162,7 +162,7 @@ function FollowRow({ u, meId }: { u: Profile; meId: string }) {
         params={{ username: u.username }}
         className="flex flex-1 items-center gap-3"
       >
-        <Avatar name={u.display_name} hue={u.avatar_hue} size={32} />
+        <Avatar name={u.display_name} hue={u.avatar_hue} size={32} src={u.avatar_url} />
         <div className="text-sm">
           <b>{u.display_name}</b>
           <p className="text-xs text-muted-foreground">@{u.username}</p>

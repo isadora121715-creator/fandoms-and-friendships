@@ -46,7 +46,7 @@ export function Composer({
       className="rounded-xl border border-border bg-card p-4"
     >
       <div className="flex gap-3">
-        <Avatar name={me.display_name} hue={me.avatar_hue} />
+        <Avatar name={me.display_name} hue={me.avatar_hue} src={me.avatar_url} />
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}

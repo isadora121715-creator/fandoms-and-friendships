@@ -1,7 +1,121 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Check, CheckCheck, Loader2, Tv } from "lucide-react";
+import { Check, CheckCheck, ChevronDown, Crown, Loader2, Tv } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { useCast, useEpisodes, useShowId, type Episode } from "@/lib/tvmaze";
+import { episodeStats, type EpisodeStat } from "@/lib/profile.functions";
+import { useCast, useEpisodes, useShowId, type CastMember, type Episode } from "@/lib/tvmaze";
+import { Stars } from "./bits";
+
+type MyRating = { rating: number | null; best_character: string | null };
+
+/** Expanded episode row: your stars, your best character, and what the community thinks. */
+function EpisodePanel({
+  my,
+  stat,
+  cast,
+  saving,
+  onRate,
+  onBest,
+}: {
+  my: MyRating | undefined;
+  stat: EpisodeStat | undefined;
+  cast: CastMember[];
+  saving: boolean;
+  onRate: (rating: number | null) => void;
+  onBest: (name: string | null) => void;
+}) {
+  const current = my?.rating != null ? Number(my.rating) : 0;
+  return (
+    <div className="space-y-4 border-t border-border bg-muted/40 px-3 py-4 sm:pl-[7.75rem]">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Sua nota
+        </span>
+        <Stars value={current} size={22} onChange={(v) => onRate(v === current ? null : v)} />
+        {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+      </div>
+
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Melhor personagem do episódio
+        </p>
+        {cast.length === 0 ? (
+          <p className="mt-1 text-sm text-muted-foreground">Personagens indisponíveis.</p>
+        ) : (
+          <div className="mt-2 flex gap-3 overflow-x-auto pb-1">
+            {cast.slice(0, 16).map((c) => {
+              const on = my?.best_character === c.character.name;
+              return (
+                <button
+                  key={`${c.character.id}-${c.person.id}`}
+                  type="button"
+                  disabled={saving}
+                  onClick={() => onBest(on ? null : c.character.name)}
+                  className="w-16 shrink-0 text-center"
+                  title={c.character.name}
+                >
+                  <div
+                    className={cn(
+                      "relative mx-auto h-14 w-14 overflow-hidden rounded-full border-2",
+                      on ? "border-primary" : "border-transparent",
+                    )}
+                  >
+                    <img
+                      src={(c.character.image ?? c.person.image)!.medium}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover object-top"
+                    />
+                    {on && (
+                      <span className="absolute inset-x-0 bottom-0 grid place-items-center bg-primary py-0.5 text-primary-foreground">
+                        <Crown className="h-3 w-3" />
+                      </span>
+                    )}
+                  </div>
+                  <p className={cn("mt-1 truncate text-[11px]", on && "font-bold text-primary")}>
+                    {c.character.name}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-lg bg-card px-3 py-2 text-sm">
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Comunidade
+        </p>
+        {stat && (stat.avg != null || stat.topCharacter) ? (
+          <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+            {stat.avg != null && (
+              <span className="flex items-center gap-2">
+                <Stars value={stat.avg} size={13} />
+                <b>{stat.avg.toFixed(1)}</b>
+                <span className="text-muted-foreground">
+                  {stat.votes} {stat.votes === 1 ? "nota" : "notas"}
+                </span>
+              </span>
+            )}
+            {stat.topCharacter && (
+              <span className="flex items-center gap-1">
+                <Crown className="h-3.5 w-3.5 text-primary" />
+                {stat.topCharacter}
+                <span className="text-muted-foreground">
+                  ({stat.topCharacterVotes} {stat.topCharacterVotes === 1 ? "voto" : "votos"})
+                </span>
+              </span>
+            )}
+          </div>
+        ) : (
+          <p className="mt-1 text-muted-foreground">Seja a primeira pessoa a avaliar.</p>
+        )}
+      </div>
+    </div>
+  );
+}
 
 type Progress = { season: number | null; episode: number | null };
 
@@ -22,11 +136,13 @@ function formatDate(iso: string) {
  */
 export function SeriesEpisodes({
   titleId,
+  userId,
   progress,
   onProgress,
   saving,
 }: {
   titleId: string;
+  userId: string;
   progress: Progress;
   onProgress: (season: number, episode: number | null) => void;
   saving: boolean;
@@ -41,6 +157,67 @@ export function SeriesEpisodes({
   useEffect(() => {
     if (season === null && seasons.length) setSeason(progress.season ?? seasons[0]!);
   }, [seasons, season, progress.season]);
+
+  // Per-episode stars and "best character": yours (private) + community aggregates.
+  const qc = useQueryClient();
+  const [open, setOpen] = useState<number | null>(null);
+  const { data: cast } = useCast(show.data);
+  const characters = (cast ?? []).filter((c) => c.character.image || c.person.image);
+  const { data: myRows } = useQuery({
+    queryKey: ["episode-ratings", userId, titleId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("episode_ratings")
+        .select("season, episode, rating, best_character")
+        .eq("user_id", userId)
+        .eq("title_id", titleId);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const { data: statRows } = useQuery({
+    queryKey: ["episode-stats", titleId],
+    queryFn: () => episodeStats({ data: { titleId } }),
+    staleTime: 60_000,
+  });
+  const mine = useMemo(
+    () => new Map((myRows ?? []).map((r) => [`${r.season}:${r.episode}`, r])),
+    [myRows],
+  );
+  const stats = useMemo(
+    () => new Map((statRows ?? []).map((r) => [`${r.season}:${r.episode}`, r])),
+    [statRows],
+  );
+  const rate = useMutation({
+    mutationFn: async ({
+      e,
+      rating,
+      best,
+    }: {
+      e: Episode;
+      rating: number | null;
+      best: string | null;
+    }) => {
+      const key = { user_id: userId, title_id: titleId, season: e.season, episode: e.number! };
+      if (rating == null && !best) {
+        const { error } = await supabase.from("episode_ratings").delete().match(key);
+        if (error) throw error;
+        return;
+      }
+      const { error } = await supabase
+        .from("episode_ratings")
+        .upsert(
+          { ...key, rating, best_character: best, updated_at: new Date().toISOString() },
+          { onConflict: "user_id,title_id,season,episode" },
+        );
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["episode-ratings", userId, titleId] });
+      qc.invalidateQueries({ queryKey: ["episode-stats", titleId] });
+    },
+    onError: (err) => toast.error(err.message),
+  });
 
   if (show.isLoading || (show.data && isLoading))
     return (
@@ -127,47 +304,90 @@ export function SeriesEpisodes({
       <ul className="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {list.map((e) => {
           const on = watched(e, progress);
+          const k = `${e.season}:${e.number}`;
+          const my = mine.get(k);
+          const st = stats.get(k);
+          const isOpen = open === e.id;
           return (
-            <li key={e.id} className="flex items-center gap-3 p-3">
-              <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-md bg-muted">
-                {e.image ? (
-                  <img
-                    src={e.image.medium}
-                    alt=""
-                    loading="lazy"
-                    className={cn("h-full w-full object-cover", on && "opacity-60")}
-                  />
-                ) : (
-                  <Tv className="absolute inset-0 m-auto h-5 w-5 text-muted-foreground" />
-                )}
+            <li key={e.id}>
+              <div className="flex items-center gap-3 p-3">
+                <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-md bg-muted">
+                  {e.image ? (
+                    <img
+                      src={e.image.medium}
+                      alt=""
+                      loading="lazy"
+                      className={cn("h-full w-full object-cover", on && "opacity-60")}
+                    />
+                  ) : (
+                    <Tv className="absolute inset-0 m-auto h-5 w-5 text-muted-foreground" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={cn("truncate text-sm font-semibold", on && "text-muted-foreground")}
+                  >
+                    <span className="text-primary">E{e.number}</span> · {e.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDate(e.airdate)}
+                    {e.runtime ? ` · ${e.runtime} min` : ""}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(isOpen ? null : e.id)}
+                    className="mt-1 flex items-center gap-2 text-xs"
+                    aria-expanded={isOpen}
+                  >
+                    {my?.rating ? (
+                      <Stars value={Number(my.rating)} size={12} />
+                    ) : (
+                      <span className="text-primary">Avaliar episódio</span>
+                    )}
+                    {st?.avg != null && (
+                      <span className="text-muted-foreground">
+                        · comunidade ★ {st.avg.toFixed(1)}
+                      </span>
+                    )}
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 text-muted-foreground transition",
+                        isOpen && "rotate-180",
+                      )}
+                    />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => toggle(e)}
+                  aria-label={
+                    on
+                      ? `Desmarcar episódio ${e.number}`
+                      : `Marcar episódio ${e.number} como assistido`
+                  }
+                  className={cn(
+                    "grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 transition",
+                    on
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border text-muted-foreground hover:border-primary",
+                  )}
+                >
+                  <Check className="h-4 w-4" />
+                </button>
               </div>
-              <div className="min-w-0 flex-1">
-                <p className={cn("truncate text-sm font-semibold", on && "text-muted-foreground")}>
-                  <span className="text-primary">E{e.number}</span> · {e.name}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {formatDate(e.airdate)}
-                  {e.runtime ? ` · ${e.runtime} min` : ""}
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => toggle(e)}
-                aria-label={
-                  on
-                    ? `Desmarcar episódio ${e.number}`
-                    : `Marcar episódio ${e.number} como assistido`
-                }
-                className={cn(
-                  "grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 transition",
-                  on
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border text-muted-foreground hover:border-primary",
-                )}
-              >
-                <Check className="h-4 w-4" />
-              </button>
+              {isOpen && (
+                <EpisodePanel
+                  my={my}
+                  stat={st}
+                  cast={characters}
+                  saving={rate.isPending}
+                  onRate={(rating) => rate.mutate({ e, rating, best: my?.best_character ?? null })}
+                  onBest={(best) =>
+                    rate.mutate({ e, rating: my?.rating != null ? Number(my.rating) : null, best })
+                  }
+                />
+              )}
             </li>
           );
         })}
