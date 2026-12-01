@@ -306,13 +306,13 @@ function TitlePage() {
                 </div>
               ))}
             </dl>
-            {kind === "serie" && <SeriesCharacters titleId={id} />}
+            {kind === "serie" && <SeriesCharacters title={t} />}
           </>
         )}
 
         {tab === "elenco" && kind === "filme" && (
           <FilmCast
-            titleId={id}
+            title={t}
             userId={me.id}
             rating={Number(entry?.rating ?? 0)}
             onRate={(v) => save.mutate({ rating: v })}
@@ -321,7 +321,7 @@ function TitlePage() {
 
         {tab === "episodios" && kind === "serie" && (
           <SeriesEpisodes
-            titleId={id}
+            title={t}
             userId={me.id}
             progress={{ season: entry?.season ?? null, episode: entry?.episode ?? null }}
             saving={save.isPending}

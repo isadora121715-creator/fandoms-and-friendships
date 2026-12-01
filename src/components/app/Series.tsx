@@ -9,6 +9,7 @@ import { useCast, useEpisodes, useShowId, type CastMember, type Episode } from "
 import { Stars } from "./bits";
 
 type MyRating = { rating: number | null; best_character: string | null };
+type ShowTitle = { id: string; name: string; year: number };
 
 /** Expanded episode row: your stars, your best character, and what the community thinks. */
 function EpisodePanel({
@@ -135,19 +136,20 @@ function formatDate(iso: string) {
  * Progress is the season/episode already stored in the library entry.
  */
 export function SeriesEpisodes({
-  titleId,
+  title,
   userId,
   progress,
   onProgress,
   saving,
 }: {
-  titleId: string;
+  title: ShowTitle;
   userId: string;
   progress: Progress;
   onProgress: (season: number, episode: number | null) => void;
   saving: boolean;
 }) {
-  const show = useShowId(titleId);
+  const titleId = title.id;
+  const show = useShowId(title);
   const { data: episodes, isLoading, isError } = useEpisodes(show.data);
   const seasons = useMemo(
     () => [...new Set((episodes ?? []).map((e) => e.season))].sort((a, b) => a - b),
@@ -398,8 +400,8 @@ export function SeriesEpisodes({
 }
 
 /** Main characters of a series, with their pictures (TVMaze). */
-export function SeriesCharacters({ titleId }: { titleId: string }) {
-  const show = useShowId(titleId);
+export function SeriesCharacters({ title }: { title: ShowTitle }) {
+  const show = useShowId(title);
   const { data: cast } = useCast(show.data);
   const people = (cast ?? []).filter((c) => c.character.image || c.person.image).slice(0, 12);
   if (!people.length) return null;

@@ -42,6 +42,42 @@ async function squareImage(file: File, size = 512): Promise<string> {
   }
 }
 
+const TEN_YEARS = 60 * 60 * 24 * 365 * 10;
+
+/**
+ * Stores an avatar photo and returns its URL. Tries, in order:
+ * 1. the browser uploads to its own folder in the "avatars" bucket (allowed by the storage
+ *    policies) and saves a long-lived signed link in the profile;
+ * 2. the server upload;
+ * 3. a small 160px copy saved straight into profiles.avatar_url, which always works.
+ */
+async function saveAvatarPhoto(userId: string, f: File): Promise<string> {
+  const dataUrl = await squareImage(f);
+  const setProfile = async (url: string) => {
+    const { error } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", userId);
+    if (error) throw error;
+    return url;
+  };
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
+    const path = `${userId}/avatar-${Date.now()}.jpg`;
+    const bucket = supabase.storage.from("avatars");
+    const up = await bucket.upload(path, blob, { contentType: "image/jpeg", upsert: true });
+    if (up.error) throw up.error;
+    const signed = await bucket.createSignedUrl(path, TEN_YEARS);
+    if (signed.error || !signed.data) throw signed.error ?? new Error("sem link");
+    return await setProfile(signed.data.signedUrl);
+  } catch (browserErr) {
+    console.warn("Avatar upload from the browser failed", browserErr);
+  }
+  try {
+    return (await uploadAvatar({ data: { dataUrl } })).url;
+  } catch (serverErr) {
+    console.warn("Avatar upload through the server failed", serverErr);
+  }
+  return setProfile(await squareImage(f, 160));
+}
+
 function SeriesThumb({ id, name, onPick }: { id: string; name: string; onPick: () => void }) {
   const url = useCover(id);
   return (
@@ -77,8 +113,8 @@ function CharacterChooser({
 }) {
   const { data: titles } = useQuery(titlesQuery);
   const [q, setQ] = useState("");
-  const [series, setSeries] = useState<{ id: string; name: string } | null>(null);
-  const show = useShowId(series?.id ?? "", !!series);
+  const [series, setSeries] = useState<{ id: string; name: string; year: number } | null>(null);
+  const show = useShowId(series);
   const { data: cast, isLoading } = useCast(show.data);
   const list = useMemo(() => {
     const ql = q.trim().toLowerCase();
@@ -209,10 +245,7 @@ export function AvatarPicker({
       toast.error("Escolha um arquivo de imagem.");
       return;
     }
-    void run(
-      async () => (await uploadAvatar({ data: { dataUrl: await squareImage(f) } })).url,
-      "Foto do perfil atualizada",
-    );
+    void run(() => saveAvatarPhoto(p.id, f), "Foto do perfil atualizada");
   }
 
   function onCharacter(img: string, character: string) {

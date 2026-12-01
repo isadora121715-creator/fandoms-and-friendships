@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { titleShow } from "./catalog.functions";
+import { findShow } from "./lookup";
 
 /** Seasons, episodes and characters of a series come from TVMaze (public API, CORS-enabled). */
 export type Episode = {
@@ -35,18 +36,25 @@ function remember(id: string, showId: number) {
   }
 }
 
-/** TVMaze id for one of our series (null when it can't be matched). */
-export function useShowId(titleId: string, enabled = true) {
+/**
+ * TVMaze id for one of our series (null when it can't be matched). Looked up in the browser
+ * first, which avoids the rate limits services apply to shared servers; the server is a backup.
+ */
+export function useShowId(title: { id: string; name: string; year: number } | null) {
   return useQuery({
-    queryKey: ["tvmaze-show", titleId],
-    enabled,
+    queryKey: ["tvmaze-show", title?.id],
+    enabled: !!title,
     staleTime: Infinity,
     retry: 1,
     queryFn: async () => {
-      const hit = cached(titleId);
+      const t = title!;
+      const hit = cached(t.id);
       if (typeof hit === "number") return hit;
-      const { showId } = await titleShow({ data: { id: titleId } });
-      if (showId) remember(titleId, showId);
+      let showId = (await findShow(t).catch(() => null))?.id ?? null;
+      if (!showId) {
+        showId = (await titleShow({ data: { id: t.id } }).catch(() => null))?.showId ?? null;
+      }
+      if (showId) remember(t.id, showId);
       return showId;
     },
   });

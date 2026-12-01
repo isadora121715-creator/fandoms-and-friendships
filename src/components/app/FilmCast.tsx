@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Crown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { filmCast, type FilmCastMember } from "@/lib/catalog.functions";
+import { filmCast } from "@/lib/catalog.functions";
+import { findFilmCast, type FilmCastMember } from "@/lib/lookup";
 import { episodeStats } from "@/lib/profile.functions";
 import { cn } from "@/lib/utils";
 import { Stars } from "./bits";
@@ -38,16 +39,17 @@ function writeCache(id: string, cast: FilmCastMember[]) {
 }
 
 export function FilmCast({
-  titleId,
+  title,
   userId,
   rating,
   onRate,
 }: {
-  titleId: string;
+  title: { id: string; name: string; year: number };
   userId: string;
   rating: number;
   onRate: (v: number) => void;
 }) {
+  const titleId = title.id;
   const qc = useQueryClient();
   const cast = useQuery({
     queryKey: ["film-cast", titleId],
@@ -56,7 +58,9 @@ export function FilmCast({
     queryFn: async () => {
       const hit = readCache(titleId);
       if (hit?.length) return hit;
-      const list = await filmCast({ data: { id: titleId } });
+      // Browser first (no shared-server rate limits), server as a backup.
+      let list = await findFilmCast(title).catch(() => [] as FilmCastMember[]);
+      if (!list.length) list = await filmCast({ data: { id: titleId } }).catch(() => []);
       if (list.length) writeCache(titleId, list);
       return list;
     },

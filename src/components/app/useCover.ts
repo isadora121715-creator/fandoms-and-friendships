@@ -1,6 +1,8 @@
-import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { TITLE_IMAGES } from "@/lib/catalog-images";
 import { titleCover } from "@/lib/catalog.functions";
+import type { Title } from "@/lib/db";
+import { findCoverInBrowser, type Kind } from "@/lib/lookup";
 
 const LS_KEY = "lorebox_covers_v2";
 /** A lookup that found nothing is retried after this long (sources get new images over time). */
@@ -33,10 +35,11 @@ export function rememberCover(qc: QueryClient, id: string, url: string | null) {
 
 /**
  * Cover image URL for a title. Catalog titles come from the pre-generated map; titles added
- * later through web search are looked up on the server and remembered in this browser.
- * A failed lookup is not remembered, and a "no image" answer is retried after a day.
+ * later through web search are looked up in the browser (server as a backup) and remembered
+ * here. A failed lookup is not remembered, and a "no image" answer is retried after a day.
  */
 export function useCover(id: string): string | null {
+  const qc = useQueryClient();
   const known = id in TITLE_IMAGES;
   const { data } = useQuery({
     queryKey: ["cover", id],
@@ -47,7 +50,13 @@ export function useCover(id: string): string | null {
     queryFn: async () => {
       const hit = readCache()[id];
       if (hit && (hit.url || Date.now() - hit.at < MISS_TTL)) return hit.url;
-      const { url } = await titleCover({ data: { id } }); // throws → not cached, retried later
+      const t = qc.getQueryData<Title[]>(["titles"])?.find((x) => x.id === id);
+      let url = t
+        ? await findCoverInBrowser({ name: t.name, kind: t.kind as Kind, year: t.year }).catch(
+            () => null,
+          )
+        : null;
+      if (!url) url = (await titleCover({ data: { id } })).url; // throws → not cached, retried later
       writeCache(id, url);
       return url;
     },
