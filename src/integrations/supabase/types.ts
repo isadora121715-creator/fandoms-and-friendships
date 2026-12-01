@@ -22,6 +22,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -64,6 +65,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           best_character?: string | null
           episode: number
@@ -106,6 +108,7 @@ export type Database = {
           follower_id: string
           following_id: string
         }
+        ComputedFields: never
         Insert: {
           follower_id: string
           following_id: string
@@ -144,6 +147,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           episode?: number | null
           favorite?: boolean
@@ -183,6 +187,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           post_id: string
           user_id: string
@@ -206,6 +211,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           post_id: string
           user_id: string
@@ -235,6 +241,7 @@ export type Database = {
           title_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -283,6 +290,7 @@ export type Database = {
           id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           avatar_hue?: number
           avatar_url?: string | null
@@ -314,6 +322,7 @@ export type Database = {
           title_id: string
           to_user: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_user: string
@@ -365,6 +374,7 @@ export type Database = {
           synopsis: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           genres?: string[]
           hue?: number
