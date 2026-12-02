@@ -6,13 +6,14 @@ import { filmCast } from "@/lib/catalog.functions";
 import { findFilmCast, type FilmCastMember } from "@/lib/lookup";
 import { episodeStats } from "@/lib/profile.functions";
 import { cn } from "@/lib/utils";
+import { FILM_SLOT } from "@/lib/watch";
 import { Stars } from "./bits";
 
-/**
- * Films reuse the episode_ratings table for the "best of the cast" vote: one fixed slot,
- * season 1 / episode 1, per person and film. (The film's own stars stay in library_entries.)
+/*
+ * Films reuse the episode_ratings table for the "best of the cast" vote (and the watch
+ * counter): one fixed slot, FILM_SLOT, per person and film. The film's stars stay in
+ * library_entries.
  */
-const FILM_SLOT = { season: 1, episode: 1 } as const;
 const LS_KEY = "lorebox_film_cast";
 
 function readCache(id: string): FilmCastMember[] | undefined {
@@ -89,14 +90,13 @@ export function FilmCast({
   const pick = useMutation({
     mutationFn: async (actor: string | null) => {
       const key = { user_id: userId, title_id: titleId, ...FILM_SLOT };
-      const { error } = actor
-        ? await supabase
-            .from("episode_ratings")
-            .upsert(
-              { ...key, best_character: actor, rating: null, updated_at: new Date().toISOString() },
-              { onConflict: "user_id,title_id,season,episode" },
-            )
-        : await supabase.from("episode_ratings").delete().match(key);
+      // Unpicking only clears the vote: the same row may hold how many times it was watched.
+      const { error } = await supabase
+        .from("episode_ratings")
+        .upsert(
+          { ...key, best_character: actor, updated_at: new Date().toISOString() },
+          { onConflict: "user_id,title_id,season,episode" },
+        );
       if (error) throw error;
       return actor;
     },

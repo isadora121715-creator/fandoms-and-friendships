@@ -1,18 +1,63 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Check, CheckCheck, ChevronDown, Crown, Loader2, Tv } from "lucide-react";
+import { Check, CheckCheck, ChevronDown, Crown, Loader2, Minus, Plus, Tv } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { episodeStats, type EpisodeStat } from "@/lib/profile.functions";
 import { useCast, useEpisodes, useShowId, type CastMember, type Episode } from "@/lib/tvmaze";
+import { saveWatchCount, timesLabel, useWatchSupport } from "@/lib/watch";
 import { Stars } from "./bits";
 
 type MyRating = { rating: number | null; best_character: string | null };
 type ShowTitle = { id: string; name: string; year: number };
 
+/** "Vezes assistido: 2x  [−] [+]" — shared by episodes and films. */
+export function TimesWatched({
+  times,
+  onMore,
+  onLess,
+  label = "Vezes assistido",
+}: {
+  times: number;
+  onMore: () => void;
+  onLess: (() => void) | null;
+  label?: string;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
+      <span className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => onLess?.()}
+          disabled={!onLess}
+          aria-label="Uma vez a menos"
+          className="grid h-7 w-7 place-items-center rounded-full border border-border disabled:opacity-40"
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </button>
+        <b className="min-w-10 text-center text-sm">{times === 0 ? "—" : `${times}x`}</b>
+        <button
+          type="button"
+          onClick={onMore}
+          aria-label="Assisti mais uma vez"
+          className="grid h-7 w-7 place-items-center rounded-full bg-primary text-primary-foreground"
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+      </span>
+    </div>
+  );
+}
+
 /** Expanded episode row: your stars, your best character, and what the community thinks. */
 function EpisodePanel({
+  times,
+  onMore,
+  onLess,
   my,
   stat,
   cast,
@@ -20,6 +65,10 @@ function EpisodePanel({
   onRate,
   onBest,
 }: {
+  /** Times watched; null while the watch counter isn't available. */
+  times: number | null;
+  onMore: () => void;
+  onLess: (() => void) | null;
   my: MyRating | undefined;
   stat: EpisodeStat | undefined;
   cast: CastMember[];
@@ -30,6 +79,7 @@ function EpisodePanel({
   const current = my?.rating != null ? Number(my.rating) : 0;
   return (
     <div className="space-y-4 border-t border-border bg-muted/40 px-3 py-4 sm:pl-[7.75rem]">
+      {times !== null && <TimesWatched times={times} onMore={onMore} onLess={onLess} />}
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Sua nota
@@ -165,16 +215,22 @@ export function SeriesEpisodes({
   const [open, setOpen] = useState<number | null>(null);
   const { data: cast } = useCast(show.data);
   const characters = (cast ?? []).filter((c) => c.character.image || c.person.image);
+  const canCount = useWatchSupport();
   const { data: myRows } = useQuery({
-    queryKey: ["episode-ratings", userId, titleId],
+    queryKey: ["episode-ratings", userId, titleId, canCount],
     queryFn: async () => {
+      const cols = `season, episode, rating, best_character${canCount ? ", watch_count" : ""}`;
       const { data, error } = await supabase
         .from("episode_ratings")
-        .select("season, episode, rating, best_character")
+        .select(cols)
         .eq("user_id", userId)
         .eq("title_id", titleId);
       if (error) throw error;
-      return data;
+      return data as unknown as (MyRating & {
+        season: number;
+        episode: number;
+        watch_count?: number;
+      })[];
     },
   });
   const { data: statRows } = useQuery({
@@ -201,7 +257,8 @@ export function SeriesEpisodes({
       best: string | null;
     }) => {
       const key = { user_id: userId, title_id: titleId, season: e.season, episode: e.number! };
-      if (rating == null && !best) {
+      // With the watch counter the row also holds how many times it was watched: keep it.
+      if (rating == null && !best && !canCount) {
         const { error } = await supabase.from("episode_ratings").delete().match(key);
         if (error) throw error;
         return;
@@ -217,6 +274,17 @@ export function SeriesEpisodes({
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["episode-ratings", userId, titleId] });
       qc.invalidateQueries({ queryKey: ["episode-stats", titleId] });
+    },
+    onError: (err) => toast.error(err.message),
+  });
+  const rewatch = useMutation({
+    mutationFn: async ({ e, n }: { e: Episode; n: number }) => {
+      await saveWatchCount(userId, titleId, e.season, e.number!, n);
+      return { e, n };
+    },
+    onSuccess: ({ e, n }) => {
+      qc.invalidateQueries({ queryKey: ["episode-ratings", userId, titleId] });
+      toast.success(`T${e.season} · E${e.number}: assistido ${n === 1 ? "1 vez" : `${n}x`}`);
     },
     onError: (err) => toast.error(err.message),
   });
@@ -240,13 +308,34 @@ export function SeriesEpisodes({
   const list = episodes.filter((e) => e.season === season);
   const seasonDone = list.length > 0 && list.every((e) => watched(e, progress));
 
+  /** Times watched: the saved count, or 1 for episodes up to your progress. */
+  const timesOf = (e: Episode) =>
+    Math.max(mine.get(`${e.season}:${e.number}`)?.watch_count ?? 0, watched(e, progress) ? 1 : 0);
+  const isLast = (e: Episode) => progress.season === e.season && progress.episode === e.number;
+
+  function stepBack(e: Episode) {
+    // unticking the last watched episode steps the progress back one
+    const i = episodes!.findIndex((x) => x.id === e.id);
+    const prev = episodes![i - 1];
+    onProgress(prev?.season ?? e.season, prev ? prev.number : null);
+  }
+
   function toggle(e: Episode) {
-    if (watched(e, progress) && progress.season === e.season && progress.episode === e.number) {
-      // unticking the last watched episode steps back one
-      const i = episodes!.findIndex((x) => x.id === e.id);
-      const prev = episodes![i - 1];
-      onProgress(prev?.season ?? e.season, prev ? prev.number : null);
-    } else onProgress(e.season, e.number);
+    if (!canCount) {
+      if (watched(e, progress) && isLast(e)) stepBack(e);
+      else onProgress(e.season, e.number);
+      return;
+    }
+    const n = timesOf(e);
+    if (n === 0) onProgress(e.season, e.number);
+    // already watched: ticking again counts another viewing (2x, 3x…)
+    else rewatch.mutate({ e, n: n + 1 });
+  }
+
+  function less(e: Episode) {
+    const n = timesOf(e);
+    if (n >= 2) rewatch.mutate({ e, n: n - 1 });
+    else if (n === 1 && isLast(e)) stepBack(e);
   }
 
   return (
@@ -306,6 +395,7 @@ export function SeriesEpisodes({
       <ul className="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {list.map((e) => {
           const on = watched(e, progress);
+          const times = timesOf(e);
           const k = `${e.season}:${e.number}`;
           const my = mine.get(k);
           const st = stats.get(k);
@@ -361,13 +451,16 @@ export function SeriesEpisodes({
                 </div>
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={saving || rewatch.isPending}
                   onClick={() => toggle(e)}
                   aria-label={
-                    on
-                      ? `Desmarcar episódio ${e.number}`
-                      : `Marcar episódio ${e.number} como assistido`
+                    !on
+                      ? `Marcar episódio ${e.number} como assistido`
+                      : canCount
+                        ? `Episódio ${e.number} assistido ${times}x. Marcar mais uma vez`
+                        : `Desmarcar episódio ${e.number}`
                   }
+                  title={on && canCount ? "Assistiu de novo? Toque para somar" : undefined}
                   className={cn(
                     "grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 transition",
                     on
@@ -375,11 +468,18 @@ export function SeriesEpisodes({
                       : "border-border text-muted-foreground hover:border-primary",
                   )}
                 >
-                  <Check className="h-4 w-4" />
+                  {times >= 2 ? (
+                    <span className="text-xs font-extrabold">{timesLabel(times)}</span>
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
                 </button>
               </div>
               {isOpen && (
                 <EpisodePanel
+                  times={canCount ? times : null}
+                  onMore={() => toggle(e)}
+                  onLess={times >= 2 || (times === 1 && isLast(e)) ? () => less(e) : null}
                   my={my}
                   stat={st}
                   cast={characters}

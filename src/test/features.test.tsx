@@ -16,8 +16,24 @@ function chain(table: string, result: unknown = { data: [], error: null }) {
   c["then"] = (res: (v: unknown) => unknown) => Promise.resolve(result).then(res);
   return c;
 }
+// Rows the fake database returns for episode_ratings (each test sets them).
+let ratingRows: Record<string, unknown>[] = [];
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { from: (t: string) => chain(t), auth: { getSession: async () => ({ data: {} }) } },
+  supabase: {
+    from: (t: string) => chain(t, { data: t === "episode_ratings" ? ratingRows : [], error: null }),
+    auth: { getSession: async () => ({ data: {} }) },
+  },
+}));
+// Watch counter: on/off per test, and record what gets saved.
+const watch = { supported: false, saved: [] as number[][] };
+vi.mock("@/lib/watch", () => ({
+  FILM_SLOT: { season: 1, episode: 1 },
+  useWatchSupport: () => watch.supported,
+  saveWatchCount: vi.fn(async (_u: string, _t: string, s: number, e: number, n: number) => {
+    watch.saved.push([s, e, n]);
+  }),
+  useFilmWatches: () => ({ data: 0 }),
+  timesLabel: (n: number) => (n >= 2 ? `${n}x` : ""),
 }));
 vi.mock("@/lib/profile.functions", () => ({
   episodeStats: vi.fn(async () => []),
@@ -85,7 +101,53 @@ function wrap(ui: ReactNode) {
 
 beforeEach(() => {
   calls.length = 0;
+  ratingRows = [];
+  watch.supported = false;
+  watch.saved = [];
   localStorage.clear();
+});
+
+describe("Vezes assistido (episódios)", () => {
+  const episodes = (progress: { season: number | null; episode: number | null }) =>
+    wrap(
+      <SeriesEpisodes
+        title={{ id: "dark", name: "Dark", year: 2017 }}
+        userId="u1"
+        progress={progress}
+        onProgress={() => {}}
+        saving={false}
+      />,
+    );
+
+  it("marcar de novo um episódio já assistido salva 2x", async () => {
+    watch.supported = true;
+    episodes({ season: 1, episode: 1 });
+    fireEvent.click(await screen.findByLabelText(/Episódio 1 assistido 1x/));
+    await waitFor(() => expect(watch.saved).toEqual([[1, 1, 2]]));
+  });
+
+  it("mostra 3x para um episódio assistido três vezes", async () => {
+    watch.supported = true;
+    ratingRows = [{ season: 1, episode: 1, rating: null, best_character: null, watch_count: 3 }];
+    episodes({ season: 1, episode: 1 });
+    expect(await screen.findByText("3x")).toBeInTheDocument();
+  });
+
+  it("sem o campo no banco, tocar no último assistido desmarca como antes", async () => {
+    let progressTo: (number | null)[] | null = null;
+    wrap(
+      <SeriesEpisodes
+        title={{ id: "dark", name: "Dark", year: 2017 }}
+        userId="u1"
+        progress={{ season: 1, episode: 2 }}
+        onProgress={(s, e) => (progressTo = [s, e])}
+        saving={false}
+      />,
+    );
+    fireEvent.click(await screen.findByLabelText("Desmarcar episódio 2"));
+    expect(progressTo).toEqual([1, 1]);
+    expect(watch.saved).toEqual([]);
+  });
 });
 
 describe("Episódios de série", () => {

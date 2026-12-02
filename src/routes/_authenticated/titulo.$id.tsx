@@ -7,7 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Shell } from "@/components/app/Shell";
 import { Avatar, CoverImage, Poster, Stars } from "@/components/app/bits";
 import { PostCard } from "@/components/app/PostCard";
-import { SeriesCharacters, SeriesEpisodes } from "@/components/app/Series";
+import { SeriesCharacters, SeriesEpisodes, TimesWatched } from "@/components/app/Series";
+import { FILM_SLOT, saveWatchCount, useFilmWatches, useWatchSupport } from "@/lib/watch";
 import { FilmCast } from "@/components/app/FilmCast";
 import { enrichTitle } from "@/lib/catalog.functions";
 import { setWallpaper, useWallpaper } from "@/lib/prefs";
@@ -49,7 +50,9 @@ function TitlePage() {
   const { data: info } = useSuspenseQuery(titleQuery(id));
   const { data: entry } = useQuery(myEntryQuery(me.id, id));
   const { data: posts } = useQuery(titlePostsQuery(id));
-  const [extra, setExtra] = useState<{ synopsis: string; year?: number; genres?: string[] } | null>(null);
+  const [extra, setExtra] = useState<{ synopsis: string; year?: number; genres?: string[] } | null>(
+    null,
+  );
   const t = info.title && extra ? { ...info.title, ...extra } : info.title;
   const [review, setReview] = useState("");
   const [spoiler, setSpoiler] = useState(false);
@@ -115,6 +118,24 @@ function TitlePage() {
       setSpoiler(false);
       qc.invalidateQueries({ queryKey: ["feed"] });
       toast.success("Resenha publicada");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  // Films: how many times you watched it (tap "Assistido" again → 2x, 3x…).
+  const canCount = useWatchSupport();
+  const isFilm = info.title?.kind === "filme";
+  const filmWatches = useFilmWatches(me.id, id, isFilm && canCount);
+  const filmTimes = Math.max(filmWatches.data ?? 0, entry?.status === "Assistido" ? 1 : 0);
+  const rewatchFilm = useMutation({
+    mutationFn: async (n: number) => {
+      await saveWatchCount(me.id, id, FILM_SLOT.season, FILM_SLOT.episode, n);
+      if (n >= 1 && entry?.status !== "Assistido") save.mutate({ status: "Assistido" });
+      return n;
+    },
+    onSuccess: (n) => {
+      qc.invalidateQueries({ queryKey: ["film-watches", me.id, id] });
+      toast.success(n >= 2 ? `Assistido ${n}x` : "Marcado como assistido");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -201,16 +222,39 @@ function TitlePage() {
               )}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              {statuses[kind].map((s) => (
-                <button
-                  key={s}
-                  onClick={() => save.mutate({ status: s })}
-                  className={`rounded-full px-3 py-1 text-sm ${entry?.status === s ? "bg-primary font-semibold text-primary-foreground" : "border border-border text-muted-foreground"}`}
-                >
-                  {s}
-                </button>
-              ))}
+              {statuses[kind].map((s) => {
+                const filmWatched = isFilm && canCount && s === "Assistido";
+                return (
+                  <button
+                    key={s}
+                    onClick={() =>
+                      filmWatched && entry?.status === "Assistido"
+                        ? rewatchFilm.mutate(filmTimes + 1) // watched again
+                        : save.mutate({ status: s })
+                    }
+                    disabled={rewatchFilm.isPending}
+                    title={
+                      filmWatched && entry?.status === "Assistido"
+                        ? "Assistiu de novo? Toque para somar"
+                        : undefined
+                    }
+                    className={`rounded-full px-3 py-1 text-sm ${entry?.status === s ? "bg-primary font-semibold text-primary-foreground" : "border border-border text-muted-foreground"}`}
+                  >
+                    {s}
+                    {filmWatched && filmTimes >= 2 ? ` · ${filmTimes}x` : ""}
+                  </button>
+                );
+              })}
             </div>
+            {isFilm && canCount && entry?.status === "Assistido" && (
+              <div className="mt-3">
+                <TimesWatched
+                  times={filmTimes}
+                  onMore={() => rewatchFilm.mutate(filmTimes + 1)}
+                  onLess={filmTimes >= 2 ? () => rewatchFilm.mutate(filmTimes - 1) : null}
+                />
+              </div>
+            )}
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border pt-4">
               <span className="flex items-center gap-2 text-sm text-muted-foreground">
                 Sua nota
