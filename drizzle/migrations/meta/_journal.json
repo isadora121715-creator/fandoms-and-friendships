@@ -43,6 +43,13 @@
       "when": 1796690738340,
       "tag": "0005_tighten_episode_comments_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796690784908,
+      "tag": "0006_restrict_episode_comments_to_owners",
+      "breakpoints": true
     }
   ]
 }
