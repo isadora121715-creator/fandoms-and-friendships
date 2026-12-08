@@ -64,6 +64,7 @@ export type Database = {
           title_id: string
           updated_at: string
           user_id: string
+          watch_count: number
         }
         ComputedFields: never
         Insert: {
@@ -75,6 +76,7 @@ export type Database = {
           title_id: string
           updated_at?: string
           user_id: string
+          watch_count?: number
         }
         Update: {
           best_character?: string | null
@@ -85,6 +87,7 @@ export type Database = {
           title_id?: string
           updated_at?: string
           user_id?: string
+          watch_count?: number
         }
         Relationships: [
           {
