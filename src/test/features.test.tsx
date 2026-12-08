@@ -5,15 +5,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // ---- fakes for the network: Supabase, server functions, TVMaze --------------------------
 const calls: { table: string; op: string; args: unknown[] }[] = [];
-function chain(table: string, result: unknown = { data: [], error: null }) {
+type Result = unknown | ((selected: string) => unknown);
+function chain(table: string, result: Result = { data: [], error: null }) {
   const c: Record<string, unknown> = {};
+  let selected = "";
   for (const op of ["select", "eq", "match", "order", "limit", "in", "not", "or", "neq"])
-    c[op] = (...args: unknown[]) => (calls.push({ table, op, args }), c);
+    c[op] = (...args: unknown[]) => {
+      if (op === "select") selected = String(args[0] ?? "");
+      calls.push({ table, op, args });
+      return c;
+    };
   for (const op of ["upsert", "update", "delete", "insert"])
     c[op] = (...args: unknown[]) => (calls.push({ table, op, args }), c);
   c["maybeSingle"] = () => Promise.resolve({ data: null, error: null });
   c["single"] = () => Promise.resolve({ data: null, error: null });
-  c["then"] = (res: (v: unknown) => unknown) => Promise.resolve(result).then(res);
+  c["then"] = (res: (v: unknown) => unknown) =>
+    Promise.resolve(typeof result === "function" ? result(selected) : result).then(res);
   return c;
 }
 // Rows the fake database returns for episode_ratings (each test sets them).
@@ -23,6 +30,8 @@ const NO_TABLE = { data: null, error: { code: "PGRST205", message: "missing" } }
 let commentResult: unknown = NO_TABLE;
 // follows: both "who I follow" and "who follows me" read these rows.
 let followRows: { follower_id: string; following_id: string }[] = [];
+// "people I follow" list (follows joined with profiles), used by the group member picker.
+let followingRows: { profiles: Record<string, unknown> }[] = [];
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: (t: string) =>
@@ -31,7 +40,10 @@ vi.mock("@/integrations/supabase/client", () => ({
         t === "episode_comments"
           ? commentResult
           : t === "follows"
-            ? { data: followRows, error: null }
+            ? (selected: string) => ({
+                data: selected.includes("profiles") ? followingRows : followRows,
+                error: null,
+              })
             : { data: t === "episode_ratings" ? ratingRows : [], error: null },
       ),
     auth: { getSession: async () => ({ data: {} }) },
@@ -112,6 +124,7 @@ vi.mock("@/lib/tvmaze", () => ({
 import { SeriesEpisodes } from "@/components/app/Series";
 import { FilmCast } from "@/components/app/FilmCast";
 import { FollowButton } from "@/components/app/Follow";
+import { PeoplePicker } from "@/components/app/PeoplePicker";
 
 function wrap(ui: ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -123,6 +136,7 @@ beforeEach(() => {
   ratingRows = [];
   commentResult = NO_TABLE;
   followRows = [];
+  followingRows = [];
   watch.supported = false;
   watch.saved = [];
   localStorage.clear();
@@ -364,5 +378,60 @@ describe("Seguir de volta", () => {
   it("não mostra botão no seu próprio perfil", () => {
     const { container } = wrap(<FollowButton meId="me" p={{ id: "me", display_name: "Eu" }} />);
     expect(container.querySelector("button")).toBeNull();
+  });
+});
+
+describe("Grupos: escolher pessoas", () => {
+  it("lista quem você segue e seleciona ao tocar", async () => {
+    let picked: string[] = [];
+    followingRows = [
+      {
+        profiles: {
+          id: "ana",
+          username: "ana",
+          display_name: "Ana",
+          avatar_hue: 10,
+          avatar_url: null,
+        },
+      },
+      {
+        profiles: {
+          id: "bia",
+          username: "bia",
+          display_name: "Bia",
+          avatar_hue: 90,
+          avatar_url: null,
+        },
+      },
+    ];
+    wrap(<PeoplePicker meId="me" selected={[]} onChange={(ids) => (picked = ids)} />);
+    fireEvent.click(await screen.findByText("Bia"));
+    expect(picked).toEqual(["bia"]);
+  });
+
+  it("esconde quem já está no grupo", async () => {
+    followingRows = [
+      {
+        profiles: {
+          id: "ana",
+          username: "ana",
+          display_name: "Ana",
+          avatar_hue: 10,
+          avatar_url: null,
+        },
+      },
+      {
+        profiles: {
+          id: "bia",
+          username: "bia",
+          display_name: "Bia",
+          avatar_hue: 90,
+          avatar_url: null,
+        },
+      },
+    ];
+    wrap(<PeoplePicker meId="me" selected={[]} onChange={() => {}} exclude={["ana"]} />);
+    expect(await screen.findByText("Bia")).toBeInTheDocument();
+    expect(screen.queryByText("Ana")).not.toBeInTheDocument();
   });
 });

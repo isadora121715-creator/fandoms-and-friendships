@@ -21,6 +21,8 @@ import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSeriesRouteImport } from './routes/_authenticated/series'
 import { Route as AuthenticatedComunidadesIndexRouteImport } from './routes/_authenticated/comunidades.index'
 import { Route as AuthenticatedComunidadesSlugRouteImport } from './routes/_authenticated/comunidades.$slug'
+import { Route as AuthenticatedGruposIndexRouteImport } from './routes/_authenticated/grupos.index'
+import { Route as AuthenticatedGruposIdRouteImport } from './routes/_authenticated/grupos.$id'
 import { Route as AuthenticatedTituloIdRouteImport } from './routes/_authenticated/titulo.$id'
 import { Route as AuthenticatedUUsernameRouteImport } from './routes/_authenticated/u.$username'
 
@@ -85,6 +87,17 @@ const AuthenticatedComunidadesSlugRoute =
     path: '/comunidades/$slug',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedGruposIndexRoute =
+  AuthenticatedGruposIndexRouteImport.update({
+    id: '/grupos/',
+    path: '/grupos/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedGruposIdRoute = AuthenticatedGruposIdRouteImport.update({
+  id: '/grupos/$id',
+  path: '/grupos/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedTituloIdRoute = AuthenticatedTituloIdRouteImport.update({
   id: '/titulo/$id',
   path: '/titulo/$id',
@@ -107,9 +120,11 @@ export interface FileRoutesByFullPath {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/series': typeof AuthenticatedSeriesRoute
   '/comunidades/$slug': typeof AuthenticatedComunidadesSlugRoute
+  '/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
   '/comunidades/': typeof AuthenticatedComunidadesIndexRoute
+  '/grupos/': typeof AuthenticatedGruposIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -122,9 +137,11 @@ export interface FileRoutesByTo {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/series': typeof AuthenticatedSeriesRoute
   '/comunidades/$slug': typeof AuthenticatedComunidadesSlugRoute
+  '/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
   '/comunidades': typeof AuthenticatedComunidadesIndexRoute
+  '/grupos': typeof AuthenticatedGruposIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -139,9 +156,11 @@ export interface FileRoutesById {
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/series': typeof AuthenticatedSeriesRoute
   '/_authenticated/comunidades/$slug': typeof AuthenticatedComunidadesSlugRoute
+  '/_authenticated/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/_authenticated/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/_authenticated/u/$username': typeof AuthenticatedUUsernameRoute
   '/_authenticated/comunidades/': typeof AuthenticatedComunidadesIndexRoute
+  '/_authenticated/grupos/': typeof AuthenticatedGruposIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -156,9 +175,11 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/series'
     | '/comunidades/$slug'
+    | '/grupos/$id'
     | '/titulo/$id'
     | '/u/$username'
     | '/comunidades/'
+    | '/grupos/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -171,9 +192,11 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/series'
     | '/comunidades/$slug'
+    | '/grupos/$id'
     | '/titulo/$id'
     | '/u/$username'
     | '/comunidades'
+    | '/grupos'
   id:
     | '__root__'
     | '/'
@@ -187,9 +210,11 @@ export interface FileRouteTypes {
     | '/_authenticated/perfil'
     | '/_authenticated/series'
     | '/_authenticated/comunidades/$slug'
+    | '/_authenticated/grupos/$id'
     | '/_authenticated/titulo/$id'
     | '/_authenticated/u/$username'
     | '/_authenticated/comunidades/'
+    | '/_authenticated/grupos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -284,6 +309,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedComunidadesSlugRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/grupos/': {
+      id: '/_authenticated/grupos/'
+      path: '/grupos'
+      fullPath: '/grupos/'
+      preLoaderRoute: typeof AuthenticatedGruposIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/grupos/$id': {
+      id: '/_authenticated/grupos/$id'
+      path: '/grupos/$id'
+      fullPath: '/grupos/$id'
+      preLoaderRoute: typeof AuthenticatedGruposIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/titulo/$id': {
       id: '/_authenticated/titulo/$id'
       path: '/titulo/$id'
@@ -310,9 +349,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedSeriesRoute: typeof AuthenticatedSeriesRoute
   AuthenticatedComunidadesSlugRoute: typeof AuthenticatedComunidadesSlugRoute
+  AuthenticatedGruposIdRoute: typeof AuthenticatedGruposIdRoute
   AuthenticatedTituloIdRoute: typeof AuthenticatedTituloIdRoute
   AuthenticatedUUsernameRoute: typeof AuthenticatedUUsernameRoute
   AuthenticatedComunidadesIndexRoute: typeof AuthenticatedComunidadesIndexRoute
+  AuthenticatedGruposIndexRoute: typeof AuthenticatedGruposIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -324,9 +365,11 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedSeriesRoute: AuthenticatedSeriesRoute,
   AuthenticatedComunidadesSlugRoute: AuthenticatedComunidadesSlugRoute,
+  AuthenticatedGruposIdRoute: AuthenticatedGruposIdRoute,
   AuthenticatedTituloIdRoute: AuthenticatedTituloIdRoute,
   AuthenticatedUUsernameRoute: AuthenticatedUUsernameRoute,
   AuthenticatedComunidadesIndexRoute: AuthenticatedComunidadesIndexRoute,
+  AuthenticatedGruposIndexRoute: AuthenticatedGruposIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

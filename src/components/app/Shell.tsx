@@ -1,6 +1,17 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Home, Gamepad2, Tv, Film, User, Sparkles, Users, Search, LogOut } from "lucide-react";
+import {
+  Home,
+  Gamepad2,
+  Tv,
+  Film,
+  User,
+  Sparkles,
+  Users,
+  Search,
+  LogOut,
+  MessagesSquare,
+} from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { meQuery, SEED_MIN_TITLES, titlesQuery } from "@/lib/db";
@@ -18,6 +29,7 @@ const main = [
 const community = [
   { to: "/comunidades", label: "Comunidades", icon: Users },
   { to: "/descobrir", label: "Descobrir", icon: Sparkles },
+  { to: "/grupos", label: "Grupos", icon: MessagesSquare },
 ] as const;
 
 export function Logo() {

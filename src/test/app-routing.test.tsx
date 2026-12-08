@@ -15,3 +15,13 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 });
+
+describe("Rotas de grupos", () => {
+  it("abre a lista de grupos e a conversa de um grupo", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/grupos").at(-1)?.routeId).toBe("/_authenticated/grupos/");
+    expect(router.matchRoutes("/grupos/2b7f0c1e-0000-4000-8000-000000000000").at(-1)?.routeId).toBe(
+      "/_authenticated/grupos/$id",
+    );
+  });
+});
