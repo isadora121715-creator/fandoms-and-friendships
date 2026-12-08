@@ -54,6 +54,52 @@ export type Database = {
           },
         ]
       }
+      episode_comments: {
+        Row: {
+          body: string
+          created_at: string
+          episode: number
+          id: string
+          season: number
+          title_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          episode: number
+          id?: string
+          season: number
+          title_id: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          episode?: number
+          id?: string
+          season?: number
+          title_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episode_comments_title_id_fkey"
+            columns: ["title_id"]
+            isOneToOne: false
+            referencedRelation: "titles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episode_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       episode_ratings: {
         Row: {
           best_character: string | null

@@ -29,6 +29,20 @@
       "when": 1796689692509,
       "tag": "0003_add_watch_count_to_episode_ratings",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796690720484,
+      "tag": "0004_create_episode_comments",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796690738340,
+      "tag": "0005_tighten_episode_comments_grants",
+      "breakpoints": true
     }
   ]
 }
