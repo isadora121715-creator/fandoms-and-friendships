@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, CheckCheck, ChevronDown, Crown, Loader2, Minus, Plus, Tv } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +11,9 @@ import { Stars } from "./bits";
 
 type MyRating = { rating: number | null; best_character: string | null };
 type ShowTitle = { id: string; name: string; year: number };
+
+/** Two taps on an episode within this window remove the "watched" mark. */
+const DOUBLE_TAP_MS = 320;
 
 /** "Vezes assistido: 2x  [−] [+]" — shared by episodes and films. */
 export function TimesWatched({
@@ -213,6 +216,18 @@ export function SeriesEpisodes({
   // Per-episode stars and "best character": yours (private) + community aggregates.
   const qc = useQueryClient();
   const [open, setOpen] = useState<number | null>(null);
+  // Pending single tap on an episode's check (see tap()).
+  const tapRef = useRef<{
+    id: number;
+    run: () => void;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  useEffect(
+    () => () => {
+      if (tapRef.current) clearTimeout(tapRef.current.timer);
+    },
+    [],
+  );
   const { data: cast } = useCast(show.data);
   const characters = (cast ?? []).filter((c) => c.character.image || c.person.image);
   const canCount = useWatchSupport();
@@ -277,6 +292,12 @@ export function SeriesEpisodes({
     },
     onError: (err) => toast.error(err.message),
   });
+  const resetCounts = useMutation({
+    mutationFn: (eps: Episode[]) =>
+      Promise.all(eps.map((x) => saveWatchCount(userId, titleId, x.season, x.number!, 0))),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["episode-ratings", userId, titleId] }),
+    onError: (err) => toast.error(err.message),
+  });
   const rewatch = useMutation({
     mutationFn: async ({ e, n }: { e: Episode; n: number }) => {
       await saveWatchCount(userId, titleId, e.season, e.number!, n);
@@ -308,9 +329,9 @@ export function SeriesEpisodes({
   const list = episodes.filter((e) => e.season === season);
   const seasonDone = list.length > 0 && list.every((e) => watched(e, progress));
 
-  /** Times watched: the saved count, or 1 for episodes up to your progress. */
+  /** Times watched: 0 if not watched yet, else the saved count (at least 1). */
   const timesOf = (e: Episode) =>
-    Math.max(mine.get(`${e.season}:${e.number}`)?.watch_count ?? 0, watched(e, progress) ? 1 : 0);
+    watched(e, progress) ? Math.max(mine.get(`${e.season}:${e.number}`)?.watch_count ?? 0, 1) : 0;
   const isLast = (e: Episode) => progress.season === e.season && progress.episode === e.number;
 
   function stepBack(e: Episode) {
@@ -336,6 +357,47 @@ export function SeriesEpisodes({
     const n = timesOf(e);
     if (n >= 2) rewatch.mutate({ e, n: n - 1 });
     else if (n === 1 && isLast(e)) stepBack(e);
+  }
+
+  /** Double tap: this episode (and any watched after it) goes back to "not watched". */
+  function unwatch(e: Episode) {
+    if (!watched(e, progress)) return;
+    const i = episodes!.findIndex((x) => x.id === e.id);
+    const undone = episodes!.slice(i).filter((x) => watched(x, progress));
+    const counted = undone.filter(
+      (x) => (mine.get(`${x.season}:${x.number}`)?.watch_count ?? 0) > 0,
+    );
+    if (canCount && counted.length) resetCounts.mutate(counted);
+    stepBack(e);
+    toast(
+      undone.length > 1
+        ? `T${e.season} · E${e.number} e os seguintes desmarcados`
+        : `T${e.season} · E${e.number} desmarcado`,
+    );
+  }
+
+  /** One tap acts after a short pause, so a second tap can turn it into "unwatch". */
+  function tap(e: Episode) {
+    const pending = tapRef.current;
+    if (pending?.id === e.id) {
+      clearTimeout(pending.timer);
+      tapRef.current = null;
+      unwatch(e);
+      return;
+    }
+    if (pending) {
+      clearTimeout(pending.timer);
+      pending.run();
+    }
+    const run = () => toggle(e);
+    tapRef.current = {
+      id: e.id,
+      run,
+      timer: setTimeout(() => {
+        tapRef.current = null;
+        run();
+      }, DOUBLE_TAP_MS),
+    };
   }
 
   return (
@@ -378,7 +440,10 @@ export function SeriesEpisodes({
       </div>
 
       <div className="mt-3 flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{list.length} episódios</p>
+        <p className="text-sm text-muted-foreground">
+          {list.length} episódios
+          <span className="hidden sm:inline"> · toque duas vezes no ✓ para desmarcar</span>
+        </p>
         {!seasonDone && list.length > 0 && (
           <button
             type="button"
@@ -452,7 +517,7 @@ export function SeriesEpisodes({
                 <button
                   type="button"
                   disabled={saving || rewatch.isPending}
-                  onClick={() => toggle(e)}
+                  onClick={() => tap(e)}
                   aria-label={
                     !on
                       ? `Marcar episódio ${e.number} como assistido`
@@ -460,9 +525,15 @@ export function SeriesEpisodes({
                         ? `Episódio ${e.number} assistido ${times}x. Marcar mais uma vez`
                         : `Desmarcar episódio ${e.number}`
                   }
-                  title={on && canCount ? "Assistiu de novo? Toque para somar" : undefined}
+                  title={
+                    !on
+                      ? "Toque para marcar como assistido"
+                      : canCount
+                        ? "Toque para somar mais uma vez · toque duas vezes para desmarcar"
+                        : "Toque duas vezes para desmarcar"
+                  }
                   className={cn(
-                    "grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 transition",
+                    "grid h-9 w-9 shrink-0 touch-manipulation select-none place-items-center rounded-full border-2 transition",
                     on
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border text-muted-foreground hover:border-primary",

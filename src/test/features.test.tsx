@@ -145,8 +145,62 @@ describe("Vezes assistido (episódios)", () => {
       />,
     );
     fireEvent.click(await screen.findByLabelText("Desmarcar episódio 2"));
-    expect(progressTo).toEqual([1, 1]);
+    await waitFor(() => expect(progressTo).toEqual([1, 1]));
     expect(watch.saved).toEqual([]);
+  });
+
+  it("toque duplo desmarca o episódio (e zera a contagem dele)", async () => {
+    watch.supported = true;
+    ratingRows = [{ season: 1, episode: 2, rating: null, best_character: null, watch_count: 3 }];
+    let progressTo: (number | null)[] | null = null;
+    wrap(
+      <SeriesEpisodes
+        title={{ id: "dark", name: "Dark", year: 2017 }}
+        userId="u1"
+        progress={{ season: 1, episode: 2 }}
+        onProgress={(s, e) => (progressTo = [s, e])}
+        saving={false}
+      />,
+    );
+    const ep2 = await screen.findByLabelText(/Episódio 2 assistido 3x/);
+    fireEvent.click(ep2);
+    fireEvent.click(ep2);
+    await waitFor(() => expect(progressTo).toEqual([1, 1]));
+    await waitFor(() => expect(watch.saved).toEqual([[1, 2, 0]]));
+  });
+
+  it("toque duplo no primeiro episódio volta para 'não começou'", async () => {
+    let progressTo: (number | null)[] | null = null;
+    wrap(
+      <SeriesEpisodes
+        title={{ id: "dark", name: "Dark", year: 2017 }}
+        userId="u1"
+        progress={{ season: 1, episode: 2 }}
+        onProgress={(s, e) => (progressTo = [s, e])}
+        saving={false}
+      />,
+    );
+    const ep1 = await screen.findByLabelText(/Desmarcar episódio 1|Episódio 1 assistido/);
+    fireEvent.click(ep1);
+    fireEvent.click(ep1);
+    await waitFor(() => expect(progressTo).toEqual([1, null]));
+  });
+
+  it("um toque só não desmarca: soma mais uma vez", async () => {
+    watch.supported = true;
+    let progressTo: (number | null)[] | null = null;
+    wrap(
+      <SeriesEpisodes
+        title={{ id: "dark", name: "Dark", year: 2017 }}
+        userId="u1"
+        progress={{ season: 1, episode: 2 }}
+        onProgress={(s, e) => (progressTo = [s, e])}
+        saving={false}
+      />,
+    );
+    fireEvent.click(await screen.findByLabelText(/Episódio 2 assistido 1x/));
+    await waitFor(() => expect(watch.saved).toEqual([[1, 2, 2]]));
+    expect(progressTo).toBeNull();
   });
 });
 
