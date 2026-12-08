@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Group tables are server-only: keep RLS enabled, no client-role policies or grants, and verify membership in server handlers before privileged access; this prevents direct browser access to private conversations.
