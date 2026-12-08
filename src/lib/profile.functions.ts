@@ -127,15 +127,58 @@ export const episodeStats = createServerFn({ method: "POST" })
     }
     // Hide episodes with too few votes so no individual's rating can be worked out.
     const MIN_VOTES = 3;
-    return [...by.values()].filter((g) => g.n >= MIN_VOTES).map((g) => {
-      const top = [...g.chars.entries()].sort((a, b) => b[1] - a[1])[0];
-      return {
-        season: g.s,
-        episode: g.e,
-        avg: g.n ? Math.round((g.sum / g.n) * 10) / 10 : null,
-        votes: g.n,
-        topCharacter: top && top[1] >= MIN_VOTES ? top[0] : null,
-        topCharacterVotes: top && top[1] >= MIN_VOTES ? top[1] : 0,
-      };
-    });
+    return [...by.values()]
+      .filter((g) => g.n >= MIN_VOTES)
+      .map((g) => {
+        const top = [...g.chars.entries()].sort((a, b) => b[1] - a[1])[0];
+        return {
+          season: g.s,
+          episode: g.e,
+          avg: g.n ? Math.round((g.sum / g.n) * 10) / 10 : null,
+          votes: g.n,
+          topCharacter: top && top[1] >= MIN_VOTES ? top[0] : null,
+          topCharacterVotes: top && top[1] >= MIN_VOTES ? top[1] : 0,
+        };
+      });
+  });
+
+export type PublicEpisodeComment = {
+  id: string;
+  user_id: string;
+  season: number;
+  episode: number;
+  body: string;
+  created_at: string;
+  profiles: {
+    username: string;
+    display_name: string;
+    avatar_hue: number;
+    avatar_url: string | null;
+  } | null;
+};
+
+/**
+ * Everyone's comments on the episodes of one series, for signed-in users. The table's own read
+ * policy only lets each person see their own rows, so the shared list is built here; writing and
+ * deleting still go through the policies (own comments only).
+ */
+export const listEpisodeComments = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => z.object({ titleId: z.string().min(1).max(200) }).parse(d))
+  .handler(async ({ data }): Promise<{ supported: boolean; comments: PublicEpisodeComment[] }> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin
+      .from("episode_comments")
+      .select(
+        "id, user_id, season, episode, body, created_at, profiles(username, display_name, avatar_hue, avatar_url)",
+      )
+      .eq("title_id", data.titleId)
+      .order("created_at", { ascending: true })
+      .limit(1000);
+    if (error) {
+      if (error.code === "42P01" || error.code === "PGRST205")
+        return { supported: false, comments: [] };
+      throw new Error(error.message);
+    }
+    return { supported: true, comments: (rows ?? []) as unknown as PublicEpisodeComment[] };
   });

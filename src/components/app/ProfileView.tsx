@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Camera, Heart, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +15,7 @@ import {
 import { Avatar, Poster, Stars } from "./bits";
 import { PostCard } from "./PostCard";
 import { AvatarPicker } from "./AvatarPicker";
+import { FollowButton, FollowLists, FollowsYou, type FollowTab } from "./Follow";
 
 type Tab = Kind | "posts" | "salvos";
 const tabs: { k: Tab; l: string; own?: boolean }[] = [
@@ -39,20 +40,8 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
     ...savedPostsQuery(me.id),
     enabled: isMe && tab === "salvos",
   });
-  const following = !!data?.followerIds.includes(me.id);
-
-  const follow = useMutation({
-    mutationFn: async () => {
-      if (following)
-        await supabase.from("follows").delete().eq("follower_id", me.id).eq("following_id", p!.id);
-      else await supabase.from("follows").insert({ follower_id: me.id, following_id: p!.id });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["profile"] });
-      qc.invalidateQueries({ queryKey: ["suggestions"] });
-      qc.invalidateQueries({ queryKey: ["following"] });
-    },
-  });
+  const [lists, setLists] = useState<FollowTab | null>(null);
+  useEffect(() => setLists(null), [username]);
 
   if (isLoading) return <p className="text-muted-foreground">Carregando…</p>;
   if (!p) return <p className="py-20 text-center text-muted-foreground">Perfil não encontrado.</p>;
@@ -82,6 +71,9 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
             {p.display_name}{" "}
             <span className="text-base font-normal text-muted-foreground">@{p.username}</span>
           </h1>
+          <div className="mt-1">
+            <FollowsYou meId={me.id} userId={p.id} />
+          </div>
           {p.bio && <p className="mt-1 text-muted-foreground">{p.bio}</p>}
           <div className="mt-2 flex flex-wrap gap-2">
             {p.genres.map((g) => (
@@ -95,12 +87,22 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
           <div>
             <b className="block text-xl">{lib?.length ?? 0}</b>títulos
           </div>
-          <div>
-            <b className="block text-xl">{data.followerIds.length}</b>seguidores
-          </div>
-          <div>
-            <b className="block text-xl">{data.following}</b>seguindo
-          </div>
+          {(
+            [
+              ["seguidores", data.followerIds.length],
+              ["seguindo", data.following],
+            ] as const
+          ).map(([k, n]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setLists(lists === k ? null : k)}
+              className={`rounded-lg px-1 hover:text-primary ${lists === k ? "text-primary" : ""}`}
+            >
+              <b className="block text-xl">{n}</b>
+              {k}
+            </button>
+          ))}
           {isMe ? (
             <button
               onClick={() => setEditing(!editing)}
@@ -110,15 +112,13 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
               Editar
             </button>
           ) : (
-            <button
-              onClick={() => follow.mutate()}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold ${following ? "border border-border" : "bg-primary text-primary-foreground"}`}
-            >
-              {following ? "Seguindo" : "Seguir"}
-            </button>
+            <FollowButton meId={me.id} p={p} />
           )}
         </div>
       </div>
+      {lists && (
+        <FollowLists userId={p.id} meId={me.id} tab={lists} onClose={() => setLists(null)} />
+      )}
       {pickingAvatar && isMe && (
         <div className="mt-5 max-w-xl rounded-xl border border-border bg-card p-4">
           <div className="mb-2 flex justify-end">

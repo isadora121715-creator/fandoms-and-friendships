@@ -8,6 +8,7 @@ import { Avatar, Poster } from "@/components/app/bits";
 import { PostCard } from "@/components/app/PostCard";
 import { Composer } from "@/components/app/Composer";
 import { ContinueWatching } from "@/components/app/ContinueWatching";
+import { FollowButton, FollowsYou } from "@/components/app/Follow";
 import { toast } from "sonner";
 import {
   feedQuery,
@@ -144,36 +145,22 @@ function Feed() {
 }
 
 function FollowRow({ u, meId }: { u: Profile; meId: string }) {
-  const qc = useQueryClient();
-  const m = useMutation({
-    mutationFn: async () => {
-      await supabase.from("follows").insert({ follower_id: meId, following_id: u.id });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["suggestions"] });
-      qc.invalidateQueries({ queryKey: ["feed"] });
-      qc.invalidateQueries({ queryKey: ["profile"] });
-    },
-  });
   return (
     <div className="mt-3 flex items-center gap-3">
       <Link
         to="/u/$username"
         params={{ username: u.username }}
-        className="flex flex-1 items-center gap-3"
+        className="flex min-w-0 flex-1 items-center gap-3"
       >
         <Avatar name={u.display_name} hue={u.avatar_hue} size={32} src={u.avatar_url} />
-        <div className="text-sm">
-          <b>{u.display_name}</b>
-          <p className="text-xs text-muted-foreground">@{u.username}</p>
+        <div className="min-w-0 text-sm">
+          <b className="block truncate">{u.display_name}</b>
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            @{u.username} <FollowsYou meId={meId} userId={u.id} />
+          </p>
         </div>
       </Link>
-      <button
-        onClick={() => m.mutate()}
-        className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
-      >
-        Seguir
-      </button>
+      <FollowButton meId={meId} p={u} size="sm" />
     </div>
   );
 }

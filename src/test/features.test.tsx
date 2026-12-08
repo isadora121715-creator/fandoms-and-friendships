@@ -21,6 +21,8 @@ let ratingRows: Record<string, unknown>[] = [];
 // episode_comments: an error means "table not created yet".
 const NO_TABLE = { data: null, error: { code: "PGRST205", message: "missing" } };
 let commentResult: unknown = NO_TABLE;
+// follows: both "who I follow" and "who follows me" read these rows.
+let followRows: { follower_id: string; following_id: string }[] = [];
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: (t: string) =>
@@ -28,7 +30,9 @@ vi.mock("@/integrations/supabase/client", () => ({
         t,
         t === "episode_comments"
           ? commentResult
-          : { data: t === "episode_ratings" ? ratingRows : [], error: null },
+          : t === "follows"
+            ? { data: followRows, error: null }
+            : { data: t === "episode_ratings" ? ratingRows : [], error: null },
       ),
     auth: { getSession: async () => ({ data: {} }) },
   },
@@ -48,6 +52,11 @@ vi.mock("@/lib/profile.functions", () => ({
   episodeStats: vi.fn(async () => []),
   uploadAvatar: vi.fn(async () => ({ url: "https://x/avatar.jpg" })),
   removeAvatar: vi.fn(async () => ({ ok: true })),
+  // Shared comment list from the server: mirrors the fake table (error = table missing).
+  listEpisodeComments: vi.fn(async () => {
+    const r = commentResult as { data: unknown[] | null; error: unknown };
+    return r.error ? { supported: false, comments: [] } : { supported: true, comments: r.data };
+  }),
 }));
 vi.mock("@/lib/catalog.functions", () => ({
   filmCast: vi.fn(async () => [
@@ -102,6 +111,7 @@ vi.mock("@/lib/tvmaze", () => ({
 
 import { SeriesEpisodes } from "@/components/app/Series";
 import { FilmCast } from "@/components/app/FilmCast";
+import { FollowButton } from "@/components/app/Follow";
 
 function wrap(ui: ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -112,6 +122,7 @@ beforeEach(() => {
   calls.length = 0;
   ratingRows = [];
   commentResult = NO_TABLE;
+  followRows = [];
   watch.supported = false;
   watch.saved = [];
   localStorage.clear();
@@ -316,5 +327,42 @@ describe("Elenco do filme", () => {
     await waitFor(() =>
       expect(calls.some((c) => c.table === "episode_ratings" && c.op === "upsert")).toBe(true),
     );
+  });
+});
+
+describe("Seguir de volta", () => {
+  const ana = { id: "ana", display_name: "Ana" };
+
+  it("mostra 'Seguir de volta' quando a pessoa já segue você", async () => {
+    followRows = [{ follower_id: "ana", following_id: "outra" }];
+    wrap(<FollowButton meId="me" p={ana} />);
+    expect(await screen.findByText("Seguir de volta")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Seguir de volta"));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) =>
+            c.table === "follows" &&
+            c.op === "insert" &&
+            JSON.stringify(c.args[0]) ===
+              JSON.stringify({ follower_id: "me", following_id: "ana" }),
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it("mostra 'Seguir' para quem não segue você e 'Seguindo' para quem você já segue", async () => {
+    followRows = [];
+    const { unmount } = wrap(<FollowButton meId="me" p={ana} />);
+    expect(await screen.findByText("Seguir")).toBeInTheDocument();
+    unmount();
+    followRows = [{ follower_id: "x", following_id: "ana" }];
+    wrap(<FollowButton meId="me" p={ana} />);
+    expect(await screen.findByText("Seguindo")).toBeInTheDocument();
+  });
+
+  it("não mostra botão no seu próprio perfil", () => {
+    const { container } = wrap(<FollowButton meId="me" p={{ id: "me", display_name: "Eu" }} />);
+    expect(container.querySelector("button")).toBeNull();
   });
 });

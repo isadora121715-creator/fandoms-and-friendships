@@ -380,3 +380,34 @@ export const postsForTitlesQuery = (key: string, titleIds: string[]) =>
           .limit(50),
       ) as unknown as FeedPost[],
   });
+
+/** Profiles that follow `userId`. */
+export const followersListQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["followers-list", userId],
+    queryFn: async () =>
+      must(
+        await supabase
+          .from("follows")
+          .select("profiles!follows_follower_id_fkey(*)")
+          .eq("following_id", userId),
+      )
+        .map((r) => (r as unknown as { profiles: Profile | null }).profiles)
+        .filter((p): p is Profile => !!p),
+  });
+
+/** Who I follow and who follows me (ids), to label buttons "Seguir", "Seguindo", "Seguir de volta". */
+export const followGraphQuery = (meId: string) =>
+  queryOptions({
+    queryKey: ["follow-graph", meId],
+    queryFn: async () => {
+      const [out, inc] = await Promise.all([
+        supabase.from("follows").select("following_id").eq("follower_id", meId),
+        supabase.from("follows").select("follower_id").eq("following_id", meId),
+      ]);
+      return {
+        following: new Set((out.data ?? []).map((r) => r.following_id)),
+        followers: new Set((inc.data ?? []).map((r) => r.follower_id)),
+      };
+    },
+  });
