@@ -1,13 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, CheckCheck, ChevronDown, Crown, Loader2, Minus, Plus, Tv } from "lucide-react";
+import {
+  Check,
+  CheckCheck,
+  ChevronDown,
+  Crown,
+  Loader2,
+  MessageCircle,
+  Minus,
+  Plus,
+  Tv,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { episodeStats, type EpisodeStat } from "@/lib/profile.functions";
 import { useCast, useEpisodes, useShowId, type CastMember, type Episode } from "@/lib/tvmaze";
 import { saveWatchCount, timesLabel, useWatchSupport } from "@/lib/watch";
+import { useCommentActions, useEpisodeComments } from "@/lib/episodeComments";
 import { Stars } from "./bits";
+import { EpisodeComments } from "./EpisodeComments";
 
 type MyRating = { rating: number | null; best_character: string | null };
 type ShowTitle = { id: string; name: string; year: number };
@@ -231,6 +243,8 @@ export function SeriesEpisodes({
   const { data: cast } = useCast(show.data);
   const characters = (cast ?? []).filter((c) => c.character.image || c.person.image);
   const canCount = useWatchSupport();
+  const comments = useEpisodeComments(titleId);
+  const commentActions = useCommentActions(titleId, userId);
   const { data: myRows } = useQuery({
     queryKey: ["episode-ratings", userId, titleId, canCount],
     queryFn: async () => {
@@ -506,6 +520,12 @@ export function SeriesEpisodes({
                         · comunidade ★ {st.avg.toFixed(1)}
                       </span>
                     )}
+                    {comments.of(e.season, e.number!).length > 0 && (
+                      <span className="flex items-center gap-0.5 text-muted-foreground">
+                        · <MessageCircle className="h-3 w-3" />
+                        {comments.of(e.season, e.number!).length}
+                      </span>
+                    )}
                     <ChevronDown
                       className={cn(
                         "h-3.5 w-3.5 text-muted-foreground transition",
@@ -559,6 +579,16 @@ export function SeriesEpisodes({
                   onBest={(best) =>
                     rate.mutate({ e, rating: my?.rating != null ? Number(my.rating) : null, best })
                   }
+                />
+              )}
+              {isOpen && comments.supported && (
+                <EpisodeComments
+                  season={e.season}
+                  episode={e.number!}
+                  watched={on}
+                  userId={userId}
+                  comments={comments.of(e.season, e.number!)}
+                  actions={commentActions}
                 />
               )}
             </li>

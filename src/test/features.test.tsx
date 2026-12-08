@@ -18,9 +18,18 @@ function chain(table: string, result: unknown = { data: [], error: null }) {
 }
 // Rows the fake database returns for episode_ratings (each test sets them).
 let ratingRows: Record<string, unknown>[] = [];
+// episode_comments: an error means "table not created yet".
+const NO_TABLE = { data: null, error: { code: "PGRST205", message: "missing" } };
+let commentResult: unknown = NO_TABLE;
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    from: (t: string) => chain(t, { data: t === "episode_ratings" ? ratingRows : [], error: null }),
+    from: (t: string) =>
+      chain(
+        t,
+        t === "episode_comments"
+          ? commentResult
+          : { data: t === "episode_ratings" ? ratingRows : [], error: null },
+      ),
     auth: { getSession: async () => ({ data: {} }) },
   },
 }));
@@ -102,6 +111,7 @@ function wrap(ui: ReactNode) {
 beforeEach(() => {
   calls.length = 0;
   ratingRows = [];
+  commentResult = NO_TABLE;
   watch.supported = false;
   watch.saved = [];
   localStorage.clear();
@@ -228,6 +238,65 @@ describe("Episódios de série", () => {
       expect(
         calls.filter((c) => c.table === "episode_ratings" && c.op === "upsert").length,
       ).toBeGreaterThan(1),
+    );
+  });
+});
+
+describe("Comentários dos episódios", () => {
+  const comment = {
+    id: "c1",
+    user_id: "u2",
+    season: 1,
+    episode: 1,
+    body: "Que final!",
+    created_at: new Date().toISOString(),
+    profiles: { username: "ana", display_name: "Ana", avatar_hue: 10, avatar_url: null },
+  };
+  const openEpisode1 = async (progress: { season: number | null; episode: number | null }) => {
+    wrap(
+      <SeriesEpisodes
+        title={{ id: "dark", name: "Dark", year: 2017 }}
+        userId="u1"
+        progress={progress}
+        onProgress={() => {}}
+        saving={false}
+      />,
+    );
+    fireEvent.click((await screen.findAllByText("Avaliar episódio"))[0]!);
+  };
+
+  it("sem a tabela no banco, a seção de comentários não aparece", async () => {
+    await openEpisode1({ season: null, episode: null });
+    await screen.findByText("Sua nota");
+    expect(screen.queryByText(/Comentários/)).not.toBeInTheDocument();
+  });
+
+  it("esconde comentários de quem ainda não assistiu, até tocar em mostrar", async () => {
+    commentResult = { data: [comment], error: null };
+    await openEpisode1({ season: null, episode: null });
+    const warning = await screen.findByText(/podem ter/);
+    expect(screen.queryByText("Que final!")).not.toBeInTheDocument();
+    fireEvent.click(warning);
+    expect(await screen.findByText("Que final!")).toBeInTheDocument();
+  });
+
+  it("mostra direto para quem já assistiu e envia um comentário", async () => {
+    commentResult = { data: [comment], error: null };
+    await openEpisode1({ season: 1, episode: 2 });
+    expect(await screen.findByText("Que final!")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("Comente o T1 · E1…"), {
+      target: { value: "Também achei!" },
+    });
+    fireEvent.click(screen.getByLabelText("Enviar comentário"));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) =>
+            c.table === "episode_comments" &&
+            c.op === "insert" &&
+            (c.args[0] as { body: string }).body === "Também achei!",
+        ),
+      ).toBe(true),
     );
   });
 });
