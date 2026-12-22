@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Heart, Send, Trash2, Wallpaper } from "lucide-react";
+import { Heart, ListPlus, Send, Trash2, Wallpaper } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Shell } from "@/components/app/Shell";
@@ -10,6 +10,7 @@ import { PostCard } from "@/components/app/PostCard";
 import { SeriesCharacters, SeriesEpisodes, TimesWatched } from "@/components/app/Series";
 import { FILM_SLOT, saveWatchCount, useFilmWatches, useWatchSupport } from "@/lib/watch";
 import { FilmCast } from "@/components/app/FilmCast";
+import { AddToList, useListsSupport } from "@/components/app/Lists";
 import { enrichTitle } from "@/lib/catalog.functions";
 import { setWallpaper, useWallpaper } from "@/lib/prefs";
 import {
@@ -57,6 +58,8 @@ function TitlePage() {
   const [review, setReview] = useState("");
   const [spoiler, setSpoiler] = useState(false);
   const [rec, setRec] = useState(false);
+  const hasLists = useListsSupport(me.id);
+  const [listing, setListing] = useState(false);
   const wallpaper = useWallpaper();
   const [tab, setTab] = useState<Tab>("sobre");
 
@@ -303,6 +306,16 @@ function TitlePage() {
                 <Send className="h-4 w-4" />
                 Recomendar
               </button>
+              {hasLists && (
+                <button
+                  onClick={() => setListing(!listing)}
+                  aria-expanded={listing}
+                  className={`flex items-center gap-1 ${listing ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  <ListPlus className="h-4 w-4" />
+                  Listas
+                </button>
+              )}
               <button
                 onClick={() => {
                   const on = wallpaper === id;
@@ -315,6 +328,7 @@ function TitlePage() {
                 {wallpaper === id ? "Remover papel de parede" : "Papel de parede"}
               </button>
             </div>
+            {listing && <AddToList meId={me.id} titleId={id} />}
             {rec && <Recommend meId={me.id} titleId={id} onDone={() => setRec(false)} />}
           </div>
         </div>

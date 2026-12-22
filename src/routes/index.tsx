@@ -39,7 +39,7 @@ const screens = [
   "Explorar e busca",
   "Página do título",
   "Perfil e biblioteca",
-  "Listas (próxima etapa)",
+  "Listas públicas e privadas",
   "Recomendar a um amigo",
   "Descobrir pessoas",
   "Comunidades",
@@ -175,7 +175,6 @@ function Index() {
               Próximas etapas
             </p>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li>Listas personalizadas públicas ou privadas</li>
               <li>Bloquear, denunciar e controle de privacidade</li>
               <li>Mensagens diretas e relacionamento 18+ com verificação</li>
             </ul>

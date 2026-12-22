@@ -15,13 +15,15 @@ import {
 import { Avatar, Poster, Stars } from "./bits";
 import { PostCard } from "./PostCard";
 import { AvatarPicker } from "./AvatarPicker";
+import { ProfileLists, useListsSupport } from "./Lists";
 import { FollowButton, FollowLists, FollowsYou, type FollowTab } from "./Follow";
 
-type Tab = Kind | "posts" | "salvos";
+type Tab = Kind | "listas" | "posts" | "salvos";
 const tabs: { k: Tab; l: string; own?: boolean }[] = [
   { k: "jogo", l: "Jogos" },
   { k: "serie", l: "Séries" },
   { k: "filme", l: "Filmes" },
+  { k: "listas", l: "Listas" },
   { k: "posts", l: "Publicações" },
   { k: "salvos", l: "Salvos", own: true },
 ];
@@ -42,6 +44,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   });
   const [lists, setLists] = useState<FollowTab | null>(null);
   useEffect(() => setLists(null), [username]);
+  const hasLists = useListsSupport(p?.id ?? "");
 
   if (isLoading) return <p className="text-muted-foreground">Carregando…</p>;
   if (!p) return <p className="py-20 text-center text-muted-foreground">Perfil não encontrado.</p>;
@@ -158,7 +161,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
 
       <div className="mt-8 flex gap-1 overflow-x-auto border-b border-border">
         {tabs
-          .filter((t) => !t.own || isMe)
+          .filter((t) => (!t.own || isMe) && (t.k !== "listas" || hasLists))
           .map((t) => (
             <button
               key={t.k}
@@ -169,7 +172,9 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
             </button>
           ))}
       </div>
-      {tab === "salvos" ? (
+      {tab === "listas" ? (
+        <ProfileLists userId={p.id} isMe={isMe} />
+      ) : tab === "salvos" ? (
         <div className="mt-4 max-w-2xl space-y-3">
           {saved?.length === 0 && (
             <p className="text-sm text-muted-foreground">

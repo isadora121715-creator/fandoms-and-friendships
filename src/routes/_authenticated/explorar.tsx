@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Shell } from "@/components/app/Shell";
 import { Avatar, Poster } from "@/components/app/bits";
 import { WebSearch } from "@/components/app/WebSearch";
+import { ListCard } from "@/components/app/Lists";
+import { searchLists } from "@/lib/lists.functions";
 import { titlesQuery, type Kind } from "@/lib/db";
 
 export const Route = createFileRoute("/_authenticated/explorar")({
@@ -46,6 +48,11 @@ function Explore() {
           .limit(8)
       ).data ?? [],
   });
+  const { data: lists } = useQuery({
+    queryKey: ["list-search", ql],
+    enabled: ql.length >= 2,
+    queryFn: () => searchLists({ data: { q: ql } }),
+  });
   const res = (titles ?? []).filter(
     (t) =>
       (k === "all" || t.kind === k) &&
@@ -58,7 +65,7 @@ function Explore() {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Busque títulos, gêneros ou pessoas"
+          placeholder="Busque títulos, gêneros, pessoas ou listas"
           className="w-full rounded-xl border border-input bg-card py-3.5 pl-12 pr-4 outline-none focus:border-primary"
         />
       </div>
@@ -87,6 +94,16 @@ function Explore() {
             </Link>
           ))}
         </div>
+      )}
+      {lists && lists.length > 0 && (
+        <section className="mt-6">
+          <h2 className="font-bold">Listas públicas</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {lists.map((l) => (
+              <ListCard key={l.id} list={l} showOwner />
+            ))}
+          </div>
+        </section>
       )}
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
         {res.map((t) => (
