@@ -1,0 +1,32 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Lorebox: Catálogo de Títulos",
+        "subtitle": "Filmes, séries e detalhes",
+        "description": "Explore um catálogo de títulos e descubra os detalhes de cada um em poucos toques.\n\nO Lorebox reúne os títulos em uma vitrine visual, com pôsteres em destaque e navegação fluida. Toque em um título para abrir a página com as informações completas.\n\nEntre com sua conta para manter seu acesso seguro e voltar sempre ao ponto onde parou. O visual é limpo, com animações suaves e respostas táteis que deixam a navegação agradável.\n\nAbra o app, escolha um título e explore.",
+        "keywords": [
+          "descobrir",
+          "pôster",
+          "explorar",
+          "coleção",
+          "guia",
+          "lista",
+          "navegar",
+          "conta"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Lorebox: Catálogo de Títulos",
+        "shortDescription": "Explore o catálogo e veja os detalhes de cada título com pôsteres e navegação fl",
+        "fullDescription": "Lorebox é um app para explorar um catálogo de títulos de forma simples e visual. Ao abrir, você encontra uma vitrine com pôsteres que convidam a descobrir cada item.\n\nToque em qualquer título para abrir a página de detalhes e ver as informações completas. A navegação entre o catálogo e as páginas é rápida e fluida, com animações suaves e respostas táteis.\n\nVocê pode entrar com sua conta para ter acesso seguro, e o app guarda suas informações de sessão com proteção no aparelho. Também há suporte a notificações, para acompanhar novidades quando quiser.\n\nO design é limpo, com tipografia clara e efeitos visuais modernos, pensado para deixar o foco nos pôsteres e nas informações. Se algo não carregar, a mensagem de erro avisa e você pode tentar de novo.\n\nBaixe e comece a explorar o catálogo, abrir detalhes e descobrir novos títulos no seu ritmo."
+      }
+    }
+  }
+}
