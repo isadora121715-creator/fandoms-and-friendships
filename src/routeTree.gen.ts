@@ -25,9 +25,18 @@ import { Route as AuthenticatedGruposIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedGruposIdRouteImport } from './routes/_authenticated/grupos.$id'
 import { Route as AuthenticatedTituloIdRouteImport } from './routes/_authenticated/titulo.$id'
 import { Route as AuthenticatedUUsernameRouteImport } from './routes/_authenticated/u.$username'
+import { Route as ApiPublicBlocksRouteImport } from './routes/api/public/blocks'
+import { Route as ApiPublicFeedRouteImport } from './routes/api/public/feed'
+import { Route as ApiPublicLibraryRouteImport } from './routes/api/public/library'
+import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
 import { Route as ApiPublicTitlesRouteImport } from './routes/api/public/titles'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicBlocksUserIdRouteImport } from './routes/api/public/blocks.$userId'
+import { Route as ApiPublicLibraryTitleIdRouteImport } from './routes/api/public/library.$titleId'
+import { Route as ApiPublicPostsIdRouteImport } from './routes/api/public/posts.$id'
 import { Route as ApiPublicTitlesIdRouteImport } from './routes/api/public/titles.$id'
+import { Route as ApiPublicPostsIdLikeRouteImport } from './routes/api/public/posts.$id.like'
+import { Route as ApiPublicPostsIdReportRouteImport } from './routes/api/public/posts.$id.report'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -111,6 +120,26 @@ const AuthenticatedUUsernameRoute = AuthenticatedUUsernameRouteImport.update({
   path: '/u/$username',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicBlocksRoute = ApiPublicBlocksRouteImport.update({
+  id: '/api/public/blocks',
+  path: '/api/public/blocks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicFeedRoute = ApiPublicFeedRouteImport.update({
+  id: '/api/public/feed',
+  path: '/api/public/feed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicLibraryRoute = ApiPublicLibraryRouteImport.update({
+  id: '/api/public/library',
+  path: '/api/public/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
+  id: '/api/public/me',
+  path: '/api/public/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTitlesRoute = ApiPublicTitlesRouteImport.update({
   id: '/api/public/titles',
   path: '/api/public/titles',
@@ -121,10 +150,35 @@ const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   path: '/api/public/version',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicBlocksUserIdRoute = ApiPublicBlocksUserIdRouteImport.update({
+  id: '/$userId',
+  path: '/$userId',
+  getParentRoute: () => ApiPublicBlocksRoute,
+} as any)
+const ApiPublicLibraryTitleIdRoute = ApiPublicLibraryTitleIdRouteImport.update({
+  id: '/$titleId',
+  path: '/$titleId',
+  getParentRoute: () => ApiPublicLibraryRoute,
+} as any)
+const ApiPublicPostsIdRoute = ApiPublicPostsIdRouteImport.update({
+  id: '/api/public/posts/$id',
+  path: '/api/public/posts/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTitlesIdRoute = ApiPublicTitlesIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiPublicTitlesRoute,
+} as any)
+const ApiPublicPostsIdLikeRoute = ApiPublicPostsIdLikeRouteImport.update({
+  id: '/like',
+  path: '/like',
+  getParentRoute: () => ApiPublicPostsIdRoute,
+} as any)
+const ApiPublicPostsIdReportRoute = ApiPublicPostsIdReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => ApiPublicPostsIdRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -141,11 +195,20 @@ export interface FileRoutesByFullPath {
   '/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
+  '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
+  '/api/public/feed': typeof ApiPublicFeedRoute
+  '/api/public/library': typeof ApiPublicLibraryRouteWithChildren
+  '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/titles': typeof ApiPublicTitlesRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/comunidades/': typeof AuthenticatedComunidadesIndexRoute
   '/grupos/': typeof AuthenticatedGruposIndexRoute
+  '/api/public/blocks/$userId': typeof ApiPublicBlocksUserIdRoute
+  '/api/public/library/$titleId': typeof ApiPublicLibraryTitleIdRoute
+  '/api/public/posts/$id': typeof ApiPublicPostsIdRouteWithChildren
   '/api/public/titles/$id': typeof ApiPublicTitlesIdRoute
+  '/api/public/posts/$id/like': typeof ApiPublicPostsIdLikeRoute
+  '/api/public/posts/$id/report': typeof ApiPublicPostsIdReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -161,11 +224,20 @@ export interface FileRoutesByTo {
   '/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
+  '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
+  '/api/public/feed': typeof ApiPublicFeedRoute
+  '/api/public/library': typeof ApiPublicLibraryRouteWithChildren
+  '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/titles': typeof ApiPublicTitlesRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/comunidades': typeof AuthenticatedComunidadesIndexRoute
   '/grupos': typeof AuthenticatedGruposIndexRoute
+  '/api/public/blocks/$userId': typeof ApiPublicBlocksUserIdRoute
+  '/api/public/library/$titleId': typeof ApiPublicLibraryTitleIdRoute
+  '/api/public/posts/$id': typeof ApiPublicPostsIdRouteWithChildren
   '/api/public/titles/$id': typeof ApiPublicTitlesIdRoute
+  '/api/public/posts/$id/like': typeof ApiPublicPostsIdLikeRoute
+  '/api/public/posts/$id/report': typeof ApiPublicPostsIdReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -183,11 +255,20 @@ export interface FileRoutesById {
   '/_authenticated/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/_authenticated/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/_authenticated/u/$username': typeof AuthenticatedUUsernameRoute
+  '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
+  '/api/public/feed': typeof ApiPublicFeedRoute
+  '/api/public/library': typeof ApiPublicLibraryRouteWithChildren
+  '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/titles': typeof ApiPublicTitlesRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/_authenticated/comunidades/': typeof AuthenticatedComunidadesIndexRoute
   '/_authenticated/grupos/': typeof AuthenticatedGruposIndexRoute
+  '/api/public/blocks/$userId': typeof ApiPublicBlocksUserIdRoute
+  '/api/public/library/$titleId': typeof ApiPublicLibraryTitleIdRoute
+  '/api/public/posts/$id': typeof ApiPublicPostsIdRouteWithChildren
   '/api/public/titles/$id': typeof ApiPublicTitlesIdRoute
+  '/api/public/posts/$id/like': typeof ApiPublicPostsIdLikeRoute
+  '/api/public/posts/$id/report': typeof ApiPublicPostsIdReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -205,11 +286,20 @@ export interface FileRouteTypes {
     | '/grupos/$id'
     | '/titulo/$id'
     | '/u/$username'
+    | '/api/public/blocks'
+    | '/api/public/feed'
+    | '/api/public/library'
+    | '/api/public/me'
     | '/api/public/titles'
     | '/api/public/version'
     | '/comunidades/'
     | '/grupos/'
+    | '/api/public/blocks/$userId'
+    | '/api/public/library/$titleId'
+    | '/api/public/posts/$id'
     | '/api/public/titles/$id'
+    | '/api/public/posts/$id/like'
+    | '/api/public/posts/$id/report'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -225,11 +315,20 @@ export interface FileRouteTypes {
     | '/grupos/$id'
     | '/titulo/$id'
     | '/u/$username'
+    | '/api/public/blocks'
+    | '/api/public/feed'
+    | '/api/public/library'
+    | '/api/public/me'
     | '/api/public/titles'
     | '/api/public/version'
     | '/comunidades'
     | '/grupos'
+    | '/api/public/blocks/$userId'
+    | '/api/public/library/$titleId'
+    | '/api/public/posts/$id'
     | '/api/public/titles/$id'
+    | '/api/public/posts/$id/like'
+    | '/api/public/posts/$id/report'
   id:
     | '__root__'
     | '/'
@@ -246,19 +345,33 @@ export interface FileRouteTypes {
     | '/_authenticated/grupos/$id'
     | '/_authenticated/titulo/$id'
     | '/_authenticated/u/$username'
+    | '/api/public/blocks'
+    | '/api/public/feed'
+    | '/api/public/library'
+    | '/api/public/me'
     | '/api/public/titles'
     | '/api/public/version'
     | '/_authenticated/comunidades/'
     | '/_authenticated/grupos/'
+    | '/api/public/blocks/$userId'
+    | '/api/public/library/$titleId'
+    | '/api/public/posts/$id'
     | '/api/public/titles/$id'
+    | '/api/public/posts/$id/like'
+    | '/api/public/posts/$id/report'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicBlocksRoute: typeof ApiPublicBlocksRouteWithChildren
+  ApiPublicFeedRoute: typeof ApiPublicFeedRoute
+  ApiPublicLibraryRoute: typeof ApiPublicLibraryRouteWithChildren
+  ApiPublicMeRoute: typeof ApiPublicMeRoute
   ApiPublicTitlesRoute: typeof ApiPublicTitlesRouteWithChildren
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiPublicPostsIdRoute: typeof ApiPublicPostsIdRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -375,6 +488,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUUsernameRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/blocks': {
+      id: '/api/public/blocks'
+      path: '/api/public/blocks'
+      fullPath: '/api/public/blocks'
+      preLoaderRoute: typeof ApiPublicBlocksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/feed': {
+      id: '/api/public/feed'
+      path: '/api/public/feed'
+      fullPath: '/api/public/feed'
+      preLoaderRoute: typeof ApiPublicFeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/library': {
+      id: '/api/public/library'
+      path: '/api/public/library'
+      fullPath: '/api/public/library'
+      preLoaderRoute: typeof ApiPublicLibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/me': {
+      id: '/api/public/me'
+      path: '/api/public/me'
+      fullPath: '/api/public/me'
+      preLoaderRoute: typeof ApiPublicMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/titles': {
       id: '/api/public/titles'
       path: '/api/public/titles'
@@ -389,12 +530,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/blocks/$userId': {
+      id: '/api/public/blocks/$userId'
+      path: '/$userId'
+      fullPath: '/api/public/blocks/$userId'
+      preLoaderRoute: typeof ApiPublicBlocksUserIdRouteImport
+      parentRoute: typeof ApiPublicBlocksRoute
+    }
+    '/api/public/library/$titleId': {
+      id: '/api/public/library/$titleId'
+      path: '/$titleId'
+      fullPath: '/api/public/library/$titleId'
+      preLoaderRoute: typeof ApiPublicLibraryTitleIdRouteImport
+      parentRoute: typeof ApiPublicLibraryRoute
+    }
+    '/api/public/posts/$id': {
+      id: '/api/public/posts/$id'
+      path: '/api/public/posts/$id'
+      fullPath: '/api/public/posts/$id'
+      preLoaderRoute: typeof ApiPublicPostsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/titles/$id': {
       id: '/api/public/titles/$id'
       path: '/$id'
       fullPath: '/api/public/titles/$id'
       preLoaderRoute: typeof ApiPublicTitlesIdRouteImport
       parentRoute: typeof ApiPublicTitlesRoute
+    }
+    '/api/public/posts/$id/like': {
+      id: '/api/public/posts/$id/like'
+      path: '/like'
+      fullPath: '/api/public/posts/$id/like'
+      preLoaderRoute: typeof ApiPublicPostsIdLikeRouteImport
+      parentRoute: typeof ApiPublicPostsIdRoute
+    }
+    '/api/public/posts/$id/report': {
+      id: '/api/public/posts/$id/report'
+      path: '/report'
+      fullPath: '/api/public/posts/$id/report'
+      preLoaderRoute: typeof ApiPublicPostsIdReportRouteImport
+      parentRoute: typeof ApiPublicPostsIdRoute
     }
   }
 }
@@ -434,6 +610,29 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiPublicBlocksRouteChildren {
+  ApiPublicBlocksUserIdRoute: typeof ApiPublicBlocksUserIdRoute
+}
+
+const ApiPublicBlocksRouteChildren: ApiPublicBlocksRouteChildren = {
+  ApiPublicBlocksUserIdRoute: ApiPublicBlocksUserIdRoute,
+}
+
+const ApiPublicBlocksRouteWithChildren = ApiPublicBlocksRoute._addFileChildren(
+  ApiPublicBlocksRouteChildren,
+)
+
+interface ApiPublicLibraryRouteChildren {
+  ApiPublicLibraryTitleIdRoute: typeof ApiPublicLibraryTitleIdRoute
+}
+
+const ApiPublicLibraryRouteChildren: ApiPublicLibraryRouteChildren = {
+  ApiPublicLibraryTitleIdRoute: ApiPublicLibraryTitleIdRoute,
+}
+
+const ApiPublicLibraryRouteWithChildren =
+  ApiPublicLibraryRoute._addFileChildren(ApiPublicLibraryRouteChildren)
+
 interface ApiPublicTitlesRouteChildren {
   ApiPublicTitlesIdRoute: typeof ApiPublicTitlesIdRoute
 }
@@ -446,12 +645,30 @@ const ApiPublicTitlesRouteWithChildren = ApiPublicTitlesRoute._addFileChildren(
   ApiPublicTitlesRouteChildren,
 )
 
+interface ApiPublicPostsIdRouteChildren {
+  ApiPublicPostsIdLikeRoute: typeof ApiPublicPostsIdLikeRoute
+  ApiPublicPostsIdReportRoute: typeof ApiPublicPostsIdReportRoute
+}
+
+const ApiPublicPostsIdRouteChildren: ApiPublicPostsIdRouteChildren = {
+  ApiPublicPostsIdLikeRoute: ApiPublicPostsIdLikeRoute,
+  ApiPublicPostsIdReportRoute: ApiPublicPostsIdReportRoute,
+}
+
+const ApiPublicPostsIdRouteWithChildren =
+  ApiPublicPostsIdRoute._addFileChildren(ApiPublicPostsIdRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicBlocksRoute: ApiPublicBlocksRouteWithChildren,
+  ApiPublicFeedRoute: ApiPublicFeedRoute,
+  ApiPublicLibraryRoute: ApiPublicLibraryRouteWithChildren,
+  ApiPublicMeRoute: ApiPublicMeRoute,
   ApiPublicTitlesRoute: ApiPublicTitlesRouteWithChildren,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiPublicPostsIdRoute: ApiPublicPostsIdRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

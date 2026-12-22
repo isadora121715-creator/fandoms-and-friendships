@@ -112,6 +112,11 @@ export const feedQuery = (scope: "seguindo" | "todos", userId: string) =>
         );
         q = q.in("user_id", [userId, ...f.map((x) => x.following_id)]);
       }
+      // People blocked in the phone app stay out of the website's feed too.
+      const blocked = must(
+        await supabase.from("user_blocks").select("blocked_id").eq("blocker_id", userId),
+      ).map((b) => b.blocked_id);
+      if (blocked.length > 0) q = q.not("user_id", "in", `(${blocked.join(",")})`);
       return must(await q) as unknown as FeedPost[];
     },
   });
