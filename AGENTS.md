@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Group tables are server-only: keep RLS enabled, no client-role policies or grants, and verify membership in server handlers before privileged access; this prevents direct browser access to private conversations.
+- The phone app lives in `expo/` and reaches data only through operations declared under `src/routes/api/public/` and called via the generated `expo/lib/api.gen.ts`; installed builds depend on those schemas, so change them additively.

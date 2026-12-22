@@ -1,0 +1,193 @@
+{
+  "apiVersion": 1,
+  "unknownEnumValue": "__unknown__",
+  "operations": [
+    {
+      "name": "getTitle",
+      "method": "GET",
+      "path": "/api/public/titles/$id",
+      "file": "src/routes/api/public/titles.$id.ts",
+      "public": true,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hue": {
+            "type": "number"
+          },
+          "coverUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "synopsis": {
+            "type": "string"
+          },
+          "info": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "year",
+          "genres",
+          "hue",
+          "coverUrl",
+          "synopsis",
+          "info"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listTitles",
+      "method": "GET",
+      "path": "/api/public/titles",
+      "file": "src/routes/api/public/titles.ts",
+      "public": true,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "jogo",
+              "serie",
+              "filme"
+            ]
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "titles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "year": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "genres": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "hue": {
+                  "type": "number"
+                },
+                "coverUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "kind",
+                "year",
+                "genres",
+                "hue",
+                "coverUrl"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "titles"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "sources": {
+    "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
+    "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
+    "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
+    "src/lib/api-schemas/title.ts": "sha256:b411bde7e1eb2117926f946ba51fc50d29a829a31e89dc1fdf05071edd6680d4",
+    "src/lib/catalog-images.ts": "sha256:b9c53610714579ba5b3c92ea212ccd0448c9a63172a6868db6c3872548042a5b",
+    "src/routes/api/public/titles.$id.ts": "sha256:bfcecef4974fa13a9188f02789112a89367c6225299a14238e108b6aace91adf",
+    "src/routes/api/public/titles.ts": "sha256:af2a5cd50bc33efdeeb91a0546e266f0f7002533e2f90671f2dc71d97669c248",
+    "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
+  }
+}

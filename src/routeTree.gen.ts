@@ -25,6 +25,9 @@ import { Route as AuthenticatedGruposIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedGruposIdRouteImport } from './routes/_authenticated/grupos.$id'
 import { Route as AuthenticatedTituloIdRouteImport } from './routes/_authenticated/titulo.$id'
 import { Route as AuthenticatedUUsernameRouteImport } from './routes/_authenticated/u.$username'
+import { Route as ApiPublicTitlesRouteImport } from './routes/api/public/titles'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicTitlesIdRouteImport } from './routes/api/public/titles.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -108,6 +111,21 @@ const AuthenticatedUUsernameRoute = AuthenticatedUUsernameRouteImport.update({
   path: '/u/$username',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicTitlesRoute = ApiPublicTitlesRouteImport.update({
+  id: '/api/public/titles',
+  path: '/api/public/titles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTitlesIdRoute = ApiPublicTitlesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicTitlesRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -123,8 +141,11 @@ export interface FileRoutesByFullPath {
   '/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
+  '/api/public/titles': typeof ApiPublicTitlesRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/comunidades/': typeof AuthenticatedComunidadesIndexRoute
   '/grupos/': typeof AuthenticatedGruposIndexRoute
+  '/api/public/titles/$id': typeof ApiPublicTitlesIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -140,8 +161,11 @@ export interface FileRoutesByTo {
   '/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
+  '/api/public/titles': typeof ApiPublicTitlesRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/comunidades': typeof AuthenticatedComunidadesIndexRoute
   '/grupos': typeof AuthenticatedGruposIndexRoute
+  '/api/public/titles/$id': typeof ApiPublicTitlesIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -159,8 +183,11 @@ export interface FileRoutesById {
   '/_authenticated/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/_authenticated/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/_authenticated/u/$username': typeof AuthenticatedUUsernameRoute
+  '/api/public/titles': typeof ApiPublicTitlesRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/_authenticated/comunidades/': typeof AuthenticatedComunidadesIndexRoute
   '/_authenticated/grupos/': typeof AuthenticatedGruposIndexRoute
+  '/api/public/titles/$id': typeof ApiPublicTitlesIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -178,8 +205,11 @@ export interface FileRouteTypes {
     | '/grupos/$id'
     | '/titulo/$id'
     | '/u/$username'
+    | '/api/public/titles'
+    | '/api/public/version'
     | '/comunidades/'
     | '/grupos/'
+    | '/api/public/titles/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -195,8 +225,11 @@ export interface FileRouteTypes {
     | '/grupos/$id'
     | '/titulo/$id'
     | '/u/$username'
+    | '/api/public/titles'
+    | '/api/public/version'
     | '/comunidades'
     | '/grupos'
+    | '/api/public/titles/$id'
   id:
     | '__root__'
     | '/'
@@ -213,14 +246,19 @@ export interface FileRouteTypes {
     | '/_authenticated/grupos/$id'
     | '/_authenticated/titulo/$id'
     | '/_authenticated/u/$username'
+    | '/api/public/titles'
+    | '/api/public/version'
     | '/_authenticated/comunidades/'
     | '/_authenticated/grupos/'
+    | '/api/public/titles/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicTitlesRoute: typeof ApiPublicTitlesRouteWithChildren
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -337,6 +375,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUUsernameRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/titles': {
+      id: '/api/public/titles'
+      path: '/api/public/titles'
+      fullPath: '/api/public/titles'
+      preLoaderRoute: typeof ApiPublicTitlesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/titles/$id': {
+      id: '/api/public/titles/$id'
+      path: '/$id'
+      fullPath: '/api/public/titles/$id'
+      preLoaderRoute: typeof ApiPublicTitlesIdRouteImport
+      parentRoute: typeof ApiPublicTitlesRoute
+    }
   }
 }
 
@@ -375,10 +434,24 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiPublicTitlesRouteChildren {
+  ApiPublicTitlesIdRoute: typeof ApiPublicTitlesIdRoute
+}
+
+const ApiPublicTitlesRouteChildren: ApiPublicTitlesRouteChildren = {
+  ApiPublicTitlesIdRoute: ApiPublicTitlesIdRoute,
+}
+
+const ApiPublicTitlesRouteWithChildren = ApiPublicTitlesRoute._addFileChildren(
+  ApiPublicTitlesRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicTitlesRoute: ApiPublicTitlesRouteWithChildren,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
