@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Fandoms And Friendships",
+    "slug": "peacc3441882c45118957abb73306d5ff",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "peacc3441882c45118957abb73306d5ff",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "bundleIdentifier": "app.fandomsandfriendships.dp896w"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "./plugins/lovable-android-min-sdk",
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font"
+    ],
+    "android": {
+      "package": "app.fandomsandfriendships.dp896w"
+    }
+  }
+}
