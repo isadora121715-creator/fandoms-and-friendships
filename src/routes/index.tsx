@@ -63,6 +63,7 @@ const v1 = [
   "Seguir pessoas e recomendar títulos",
   "Comunidades por gênero",
   "Descoberta de pessoas por compatibilidade (opcional)",
+  "Bloquear e denunciar pessoas e conteúdos",
 ];
 
 function Index() {
@@ -175,8 +176,8 @@ function Index() {
               Próximas etapas
             </p>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li>Bloquear, denunciar e controle de privacidade</li>
-              <li>Mensagens diretas e relacionamento 18+ com verificação</li>
+              <li>Controle de privacidade e mensagens diretas</li>
+              <li>Relacionamento, só para maiores de 18 anos</li>
             </ul>
           </div>
         </section>

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { type FeedPost, savedIdsQuery, timeAgo } from "@/lib/db";
 import { Avatar, Poster, Stars } from "./bits";
+import { ReportButton } from "./Safety";
 
 export function PostCard({ p, meId }: { p: FeedPost; meId: string }) {
   const qc = useQueryClient();
@@ -113,6 +114,7 @@ export function PostCard({ p, meId }: { p: FeedPost; meId: string }) {
             <Trash2 className="h-4 w-4" />
           </button>
         )}
+        {p.user_id !== meId && <ReportButton kind="post" id={p.id} />}
       </div>
       <div className="mt-3 flex gap-4">
         {t && <Poster t={t} showName={false} className="w-20 shrink-0" />}
@@ -170,9 +172,10 @@ export function PostCard({ p, meId }: { p: FeedPost; meId: string }) {
                   src={cu?.avatar_url}
                   size={24}
                 />
-                <p>
+                <p className="min-w-0 flex-1 break-words">
                   <b>{cu?.display_name}</b> {c.body}
                 </p>
+                {c.user_id !== meId && <ReportButton kind="comentario" id={c.id} />}
               </div>
             );
           })}

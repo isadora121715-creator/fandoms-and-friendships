@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { hiddenFrom, openDb } from "./people-db";
 
 /**
  * Custom lists ("Jogos para jogar com amigos"): each one is public (any signed-in user can open
@@ -77,6 +78,9 @@ function toList({ profiles, list_items, ...l }: Row): UserList {
   return { ...l, owner: profiles, titles };
 }
 
+/** People whose public lists this user can't see either (blocks and profile privacy). */
+const hiddenIds = async (userId: string) => hiddenFrom(await openDb(), userId);
+
 const uuid = z.string().uuid();
 const fields = {
   name: z.string().trim().min(1).max(80),
@@ -114,6 +118,8 @@ export const profileLists = createServerFn({ method: "POST" })
     if (data.userId !== context.userId) q = q.eq("is_public", true);
     const r = await q.order("updated_at", { ascending: false }).limit(MAX_LISTS);
     if (missing(r.error)) return { supported: false, lists: [] };
+    if (data.userId !== context.userId && (await hiddenIds(context.userId)).has(data.userId))
+      return { supported: true, lists: [] };
     return { supported: true, lists: check<Row[]>(r).map(toList) };
   });
 
@@ -127,6 +133,8 @@ export const listDetail = createServerFn({ method: "POST" })
     if (missing(r.error)) return { list: null };
     const row = check<Row | null>(r);
     if (!row || (!row.is_public && row.user_id !== context.userId)) return { list: null };
+    if (row.user_id !== context.userId && (await hiddenIds(context.userId)).has(row.user_id))
+      return { list: null };
     return { list: toList(row) };
   });
 
@@ -134,15 +142,20 @@ export const listDetail = createServerFn({ method: "POST" })
 export const searchLists = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => z.object({ q: z.string().trim().min(2).max(80) }).parse(d))
-  .handler(async ({ data }): Promise<UserList[]> => {
+  .handler(async ({ data, context }): Promise<UserList[]> => {
     const from = await db();
+    const hidden = await hiddenIds(context.userId);
     const r = await from("lists")
       .select(COLS)
       .eq("is_public", true)
       .ilike("name", `%${data.q.replace(/[\\%_]/g, "\\$&")}%`)
       .order("updated_at", { ascending: false })
-      .limit(6);
-    return missing(r.error) ? [] : check<Row[]>(r).map(toList);
+      .limit(30);
+    if (missing(r.error)) return [];
+    return check<Row[]>(r)
+      .filter((l) => !hidden.has(l.user_id))
+      .slice(0, 6)
+      .map(toList);
   });
 
 /** Creates a list, optionally with a first title in it. */

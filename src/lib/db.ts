@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { notDiscoverable } from "./safety.functions";
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type Title = Database["public"]["Tables"]["titles"]["Row"];
@@ -210,7 +211,7 @@ export const suggestionsQuery = (userId: string) =>
       const f = must(
         await supabase.from("follows").select("following_id").eq("follower_id", userId),
       );
-      const ex = [userId, ...f.map((x) => x.following_id)];
+      const ex = [userId, ...f.map((x) => x.following_id), ...(await notDiscoverable())];
       return must(
         await supabase
           .from("profiles")
@@ -311,14 +312,15 @@ export const discoverQuery = (userId: string) =>
   queryOptions({
     queryKey: ["discover", userId],
     queryFn: async () => {
-      const [people, entries] = await Promise.all([
+      const [hidden, people, entries] = await Promise.all([
+        notDiscoverable(),
         supabase.from("profiles").select("*").neq("id", userId).limit(100),
         supabase
           .from("library_entries")
           .select("user_id, title_id, favorite, titles(*)")
           .limit(5000),
       ]);
-      const profiles = must(people);
+      const profiles = must(people).filter((p) => !hidden.includes(p.id));
       const lib = must(entries) as unknown as {
         user_id: string;
         title_id: string;

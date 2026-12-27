@@ -10,6 +10,7 @@ import {
   Users,
   Search,
   LogOut,
+  Mail,
   MessagesSquare,
 } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
@@ -17,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { meQuery, SEED_MIN_TITLES, titlesQuery } from "@/lib/db";
 import { seedCatalog } from "@/lib/catalog.functions";
 import { Avatar } from "./bits";
+import { inboxQuery } from "./Safety";
 import { Footer } from "./Footer";
 import { AppearanceMenu, WallpaperLayer } from "./Appearance";
 
@@ -64,6 +66,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   useEnsureCatalog();
+  const { data: inbox } = useQuery({ ...inboxQuery, enabled: !!me });
+  const unread = inbox?.conversations.some((c) => c.unread) ?? false;
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
@@ -123,6 +127,19 @@ export function Shell({ children }: { children: ReactNode }) {
             >
               <Search className="h-5 w-5 md:h-4 md:w-4" />
             </Link>
+            {inbox?.supported && (
+              <Link
+                to="/mensagens"
+                aria-label={unread ? "Mensagens, há novas" : "Mensagens"}
+                className="relative text-muted-foreground hover:text-foreground"
+                activeProps={{ className: "text-primary" }}
+              >
+                <Mail className="h-5 w-5 md:h-4 md:w-4" />
+                {unread && (
+                  <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary" />
+                )}
+              </Link>
+            )}
             <AppearanceMenu />
             {me && (
               <Link to="/perfil" className="hidden items-center gap-2 text-sm md:flex">

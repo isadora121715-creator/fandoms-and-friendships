@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { timeAgo } from "@/lib/db";
 import { MAX_COMMENT, type EpisodeComment, type useCommentActions } from "@/lib/episodeComments";
 import { Avatar } from "./bits";
+import { ReportButton } from "./Safety";
 
 /**
  * Comments of one episode. If you haven't marked the episode as watched yet, they stay hidden
@@ -90,6 +91,9 @@ export function EpisodeComments({
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
+                      )}
+                      {c.user_id !== userId && (
+                        <ReportButton kind="episodio" id={c.id} className="ml-auto" />
                       )}
                     </p>
                     <p className="mt-0.5 whitespace-pre-wrap break-words text-sm">{c.body}</p>

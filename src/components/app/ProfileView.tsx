@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Camera, Heart, Pencil, X } from "lucide-react";
+import { Camera, Heart, Lock, Pencil, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -16,6 +17,7 @@ import { Avatar, Poster, Stars } from "./bits";
 import { PostCard } from "./PostCard";
 import { AvatarPicker } from "./AvatarPicker";
 import { ProfileLists, useListsSupport } from "./Lists";
+import { BlockedNotice, PersonActions, useProfileAccess } from "./Safety";
 import { FollowButton, FollowLists, FollowsYou, type FollowTab } from "./Follow";
 
 type Tab = Kind | "listas" | "posts" | "salvos";
@@ -45,9 +47,11 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   const [lists, setLists] = useState<FollowTab | null>(null);
   useEffect(() => setLists(null), [username]);
   const hasLists = useListsSupport(p?.id ?? "");
+  const access = useProfileAccess(p && !isMe ? p.id : null);
 
   if (isLoading) return <p className="text-muted-foreground">Carregando…</p>;
   if (!p) return <p className="py-20 text-center text-muted-foreground">Perfil não encontrado.</p>;
+  if (access?.blockedByMe) return <BlockedNotice p={p} />;
   const favs = (lib ?? []).filter((l) => l.favorite && l.titles);
 
   return (
@@ -86,7 +90,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
             ))}
           </div>
         </div>
-        <div className="flex items-center gap-6 text-center text-sm">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-center text-sm">
           <div>
             <b className="block text-xl">{lib?.length ?? 0}</b>títulos
           </div>
@@ -107,15 +111,27 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
             </button>
           ))}
           {isMe ? (
-            <button
-              onClick={() => setEditing(!editing)}
-              className="flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs"
-            >
-              <Pencil className="h-3 w-3" />
-              Editar
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setEditing(!editing)}
+                className="flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs"
+              >
+                <Pencil className="h-3 w-3" />
+                Editar
+              </button>
+              <Link
+                to="/privacidade"
+                className="flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs"
+              >
+                <ShieldCheck className="h-3 w-3" />
+                Privacidade
+              </Link>
+            </div>
           ) : (
-            <FollowButton meId={me.id} p={p} />
+            <div className="flex items-center gap-2">
+              <FollowButton meId={me.id} p={p} />
+              <PersonActions p={p} />
+            </div>
           )}
         </div>
       </div>
@@ -145,6 +161,13 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
       )}
       {editing && isMe && <EditProfile p={p} onDone={() => setEditing(false)} />}
 
+      {access?.hidden && (
+        <p className="mt-8 flex items-center gap-2 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+          <Lock className="h-4 w-4 shrink-0" />
+          Este perfil é restrito. A biblioteca, as publicações e as listas só aparecem para quem a
+          pessoa escolheu.
+        </p>
+      )}
       {favs.length > 0 && (
         <>
           <h2 className="mt-8 flex items-center gap-2 font-bold">
@@ -161,7 +184,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
 
       <div className="mt-8 flex gap-1 overflow-x-auto border-b border-border">
         {tabs
-          .filter((t) => (!t.own || isMe) && (t.k !== "listas" || hasLists))
+          .filter((t) => !access?.hidden && (!t.own || isMe) && (t.k !== "listas" || hasLists))
           .map((t) => (
             <button
               key={t.k}
@@ -172,7 +195,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
             </button>
           ))}
       </div>
-      {tab === "listas" ? (
+      {access?.hidden ? null : tab === "listas" ? (
         <ProfileLists userId={p.id} isMe={isMe} />
       ) : tab === "salvos" ? (
         <div className="mt-4 max-w-2xl space-y-3">

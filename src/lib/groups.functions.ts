@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { blockedWith, openDb, rowsOrNone, type Audience } from "./people-db";
 
 /**
  * Group chats ("Grupos"): a group has a name, members (picked from the people you follow) and
@@ -76,13 +77,31 @@ async function isMember(from: Awaited<ReturnType<typeof db>>, groupId: string, u
   return !!check<{ user_id: string } | null>(r);
 }
 
-/** Only people the user follows can be added to a group. */
+/** People the user follows, except those blocked or whose privacy settings refuse groups. */
 async function followedSubset(from: Awaited<ReturnType<typeof db>>, userId: string, ids: string[]) {
   if (!ids.length) return [];
   const rows = check<{ following_id: string }[]>(
     await from("follows").select("following_id").eq("follower_id", userId).in("following_id", ids),
   );
-  return rows.map((r) => r.following_id);
+  const people = await openDb();
+  const [blocked, settings, followMe] = await Promise.all([
+    blockedWith(people, userId),
+    people("privacy_settings").select("user_id, group_add").in("user_id", ids),
+    people("follows").select("follower_id").eq("following_id", userId).in("follower_id", ids),
+  ]);
+  const rule = new Map(
+    rowsOrNone<{ user_id: string; group_add: Audience }>(settings).map((s) => [
+      s.user_id,
+      s.group_add,
+    ]),
+  );
+  const back = new Set(rowsOrNone<{ follower_id: string }>(followMe).map((f) => f.follower_id));
+  return rows
+    .map((r) => r.following_id)
+    .filter((id) => {
+      const who = rule.get(id) ?? "todos";
+      return !blocked.has(id) && (who === "todos" || (who === "sigo" && back.has(id)));
+    });
 }
 
 /** Groups you belong to, newest activity first. */
@@ -157,7 +176,8 @@ export const createGroup = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const from = await db();
     const allowed = await followedSubset(from, context.userId, [...new Set(data.memberIds)]);
-    if (!allowed.length) throw new Error("Escolha pessoas que você segue.");
+    if (!allowed.length)
+      throw new Error("Nenhuma dessas pessoas pode ser adicionada a grupos por você.");
     const group = check<{ id: string }>(
       await from("groups")
         .insert({
@@ -190,7 +210,8 @@ export const groupDetail = createServerFn({ method: "POST" })
     const member = await isMember(from, data.groupId, context.userId);
     if (member === null) return { supported: false as const };
     if (!member) return { supported: true as const, allowed: false as const };
-    const [group, members, messages] = await Promise.all([
+    const [blocked, group, members, messages] = await Promise.all([
+      blockedWith(await openDb(), context.userId),
       from("groups").select("id, name, hue, owner_id").eq("id", data.groupId).single(),
       from("group_members").select(`user_id, profiles(${PROFILE})`).eq("group_id", data.groupId),
       from("group_messages")
@@ -208,7 +229,9 @@ export const groupDetail = createServerFn({ method: "POST" })
       members: check<{ user_id: string; profiles: GroupProfile | null }[]>(members)
         .map((m) => m.profiles)
         .filter((p): p is GroupProfile => !!p),
-      messages: check<GroupMessage[]>(messages).reverse(),
+      messages: check<GroupMessage[]>(messages)
+        .filter((m) => !blocked.has(m.user_id))
+        .reverse(),
     };
   });
 

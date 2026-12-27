@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { blockedWith, openDb } from "./people-db";
 
 /**
  * Avatar photos live in the private "avatars" bucket, one folder per user. Each upload gets a
@@ -165,20 +166,27 @@ export type PublicEpisodeComment = {
 export const listEpisodeComments = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => z.object({ titleId: z.string().min(1).max(200) }).parse(d))
-  .handler(async ({ data }): Promise<{ supported: boolean; comments: PublicEpisodeComment[] }> => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows, error } = await supabaseAdmin
-      .from("episode_comments")
-      .select(
-        "id, user_id, season, episode, body, created_at, profiles(username, display_name, avatar_hue, avatar_url)",
-      )
-      .eq("title_id", data.titleId)
-      .order("created_at", { ascending: true })
-      .limit(1000);
-    if (error) {
-      if (error.code === "42P01" || error.code === "PGRST205")
-        return { supported: false, comments: [] };
-      throw new Error(error.message);
-    }
-    return { supported: true, comments: (rows ?? []) as unknown as PublicEpisodeComment[] };
-  });
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<{ supported: boolean; comments: PublicEpisodeComment[] }> => {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: rows, error } = await supabaseAdmin
+        .from("episode_comments")
+        .select(
+          "id, user_id, season, episode, body, created_at, profiles(username, display_name, avatar_hue, avatar_url)",
+        )
+        .eq("title_id", data.titleId)
+        .order("created_at", { ascending: true })
+        .limit(1000);
+      if (error) {
+        if (error.code === "42P01" || error.code === "PGRST205")
+          return { supported: false, comments: [] };
+        throw new Error(error.message);
+      }
+      const blocked = await blockedWith(await openDb(), context.userId);
+      const visible = (rows ?? []) as unknown as PublicEpisodeComment[];
+      return { supported: true, comments: visible.filter((c) => !blocked.has(c.user_id)) };
+    },
+  );

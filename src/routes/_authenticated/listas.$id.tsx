@@ -5,6 +5,7 @@ import { Loader2, Pencil, Plus, Search, Share2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Shell } from "@/components/app/Shell";
 import { Avatar, Poster } from "@/components/app/bits";
+import { ReportButton } from "@/components/app/Safety";
 import { ListForm, Visibility, type ListValues } from "@/components/app/Lists";
 import { kindLabel, meQuery, titlesQuery, type Kind } from "@/lib/db";
 import {
@@ -149,6 +150,7 @@ function ListView({ list, isMine }: { list: UserList; isMine: boolean }) {
                 <Share2 className="h-4 w-4" /> Copiar link
               </button>
             )}
+            {!isMine && <ReportButton kind="lista" id={list.id} />}
             {isMine && (
               <>
                 <button type="button" onClick={() => setEditing(true)} className={action}>

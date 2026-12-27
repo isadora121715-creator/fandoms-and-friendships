@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { X, Heart, Lock, Sparkles } from "lucide-react";
+import { X, Heart, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Shell } from "@/components/app/Shell";
 import { Avatar, Poster } from "@/components/app/bits";
+import { Dating } from "@/components/app/Dating";
 import { discoverQuery, meQuery, type Match } from "@/lib/db";
 
 export const Route = createFileRoute("/_authenticated/descobrir")({
@@ -188,11 +189,7 @@ function Discover() {
             )}
 
             {goal === "relacionamento" ? (
-              <div className="mt-5 rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
-                <Lock className="mx-auto mb-2 h-6 w-6 text-secondary" />
-                Recursos de relacionamento são exclusivos para maiores de 18 anos e exigem
-                verificação de idade, que chega numa próxima etapa.
-              </div>
+              <Dating />
             ) : isLoading ? (
               <p className="mt-6 text-center text-sm text-muted-foreground">Procurando pessoas…</p>
             ) : !current ? (

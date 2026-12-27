@@ -33,7 +33,7 @@ vi.mock("@/integrations/supabase/client.server", () => {
     let one = false;
     const run = () => {
       if (!store.exists) return { data: null, error: { code: "PGRST205", message: "missing" } };
-      const rows = store.tables[table]!;
+      const rows = store.tables[table] ?? [];
       const hit = rows.filter((r) => filters.every((f) => f(r)));
       if (op === "insert") {
         if (
@@ -72,6 +72,7 @@ vi.mock("@/integrations/supabase/client.server", () => {
       update: (p: Row) => ((op = "update"), (payload = p), q),
       delete: () => ((op = "delete"), q),
       eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
+      in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
       ilike: (c: string, v: string) => (
         filters.push((r) =>
           String(r[c]).toLowerCase().includes(v.replace(/^%|%$/g, "").toLowerCase()),
