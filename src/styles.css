@@ -209,3 +209,105 @@ html.has-wallpaper .bg-card {
     letter-spacing: -0.02em;
   }
 }
+
+/*
+ * Locadora (search page): blue storefront, wooden shelves and paper shelf tags.
+ * --shelf-lip is the height of the plank front, where the tags sit (h-16 in Locadora.tsx).
+ */
+:root {
+  --store: oklch(0.34 0.14 264);
+  --store-foreground: oklch(0.98 0.01 95);
+  --store-sign: oklch(0.88 0.17 95);
+  --shelf-wall: oklch(0.23 0.025 55);
+  --shelf-wood: oklch(0.42 0.07 55);
+  --shelf-wood-edge: oklch(0.55 0.08 60);
+  --shelf-paper: oklch(0.96 0.03 95);
+  --shelf-ink: oklch(0.22 0.02 260);
+  --shelf-lip: 4rem;
+}
+html.light {
+  --shelf-wall: oklch(0.86 0.035 70);
+  --shelf-wood: oklch(0.6 0.09 58);
+  --shelf-wood-edge: oklch(0.73 0.09 65);
+}
+.store-front {
+  background: var(--store);
+  color: var(--store-foreground);
+}
+.store-awning {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--store-sign) 0 2rem,
+    var(--store-foreground) 2rem 4rem
+  );
+  -webkit-mask:
+    radial-gradient(circle at 1rem 1rem, #000 1rem, transparent 1.03rem) 0 100% / 2rem 2rem repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% 1rem no-repeat;
+  mask:
+    radial-gradient(circle at 1rem 1rem, #000 1rem, transparent 1.03rem) 0 100% / 2rem 2rem repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% 1rem no-repeat;
+}
+:has(> .store-awning) {
+  background: var(--store);
+}
+.store-sign {
+  font-family: "Bungee", var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.05;
+  color: var(--store-sign);
+}
+.aisle-sign {
+  font-family: "Bungee", var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+  background: var(--store);
+  color: var(--store-sign);
+  border-radius: 0.375rem 0.375rem 0 0;
+}
+.shelf {
+  background-color: var(--shelf-wall);
+  border-radius: 0.375rem;
+}
+.shelf-row,
+.shelf-grid > li {
+  background-image: linear-gradient(var(--shelf-wood-edge) 0 4px, var(--shelf-wood) 4px);
+  background-size: 100% var(--shelf-lip);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+}
+.shelf-row {
+  scrollbar-width: none;
+}
+.shelf-row::-webkit-scrollbar {
+  display: none;
+}
+.shelf-grid {
+  overflow: hidden;
+}
+/* The plank carries on to the end of an unfinished last row. */
+.shelf-grid > li:last-child::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  bottom: 0;
+  width: 100vw;
+  height: var(--shelf-lip);
+  background: linear-gradient(var(--shelf-wood-edge) 0 4px, var(--shelf-wood) 4px);
+}
+.shelf-tag {
+  background: var(--shelf-paper);
+  color: var(--shelf-ink);
+  border-radius: 2px;
+}
+.rental-case {
+  background: oklch(0.16 0.005 260);
+  border-radius: 3px;
+  box-shadow: 0 -1px 10px oklch(0 0 0 / 0.35);
+}
+.rental-boxset {
+  border-right: 6px double oklch(0.75 0.01 260);
+}
+.tape-spine {
+  background: repeating-linear-gradient(0deg, oklch(0.26 0.005 260) 0 2px, oklch(0.13 0 0) 2px 6px);
+}

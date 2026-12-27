@@ -21,7 +21,7 @@ function hashSeed(id: string): number {
   return h;
 }
 
-function CoverArt({ id, kind, hue }: { id: string; kind: Kind; hue: number }) {
+export function CoverArt({ id, kind, hue }: { id: string; kind: Kind; hue: number }) {
   const seed = hashSeed(id);
   const variant = seed % 4;
   const Icon = icon[kind];

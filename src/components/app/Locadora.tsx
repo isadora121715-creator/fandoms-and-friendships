@@ -1,0 +1,336 @@
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { searchLists } from "@/lib/lists.functions";
+import { kindLabel, titlesQuery, type Kind, type Profile, type Title } from "@/lib/db";
+import { buildShelves, matchTitles } from "@/lib/shelves";
+import { cn } from "@/lib/utils";
+import { Avatar, CoverArt, CoverImage } from "./bits";
+import { ListCard } from "./Lists";
+import { WebSearch } from "./WebSearch";
+
+const AISLES: { k: Kind | "all"; l: string }[] = [
+  { k: "all", l: "Tudo" },
+  { k: "jogo", l: "Jogos" },
+  { k: "serie", l: "Séries" },
+  { k: "filme", l: "Filmes" },
+];
+
+/** A title as a rental box (tape for films, box set for series, game case) with its shelf tag. */
+function RentalCase({ t }: { t: Title }) {
+  const kind = t.kind as Kind;
+  return (
+    <Link
+      to="/titulo/$id"
+      params={{ id: t.id }}
+      className="group block px-2 outline-none"
+      title={t.name}
+    >
+      <div
+        className={cn(
+          "rental-case relative flex aspect-[2/3] overflow-hidden transition-transform duration-200 group-hover:-translate-y-2 group-focus-visible:-translate-y-2 group-focus-visible:ring-2 group-focus-visible:ring-ring motion-reduce:transition-none",
+          kind === "jogo" && "flex-col",
+          kind === "serie" && "rental-boxset",
+        )}
+      >
+        {kind === "filme" && <span aria-hidden className="tape-spine w-[9%] shrink-0" />}
+        {kind === "jogo" && (
+          <span
+            aria-hidden
+            className="shrink-0 px-2 py-0.5 text-[10px] font-bold text-white"
+            style={{ background: `oklch(0.42 0.13 ${t.hue})` }}
+          >
+            Jogo
+          </span>
+        )}
+        <span className="relative min-h-0 flex-1 overflow-hidden">
+          <CoverArt id={t.id} kind={kind} hue={t.hue} />
+          <CoverImage id={t.id} alt="" />
+        </span>
+      </div>
+      <div className="flex h-16 items-center">
+        <div className="shelf-tag w-full px-1.5 py-1">
+          <p className="line-clamp-2 text-xs font-bold leading-tight group-hover:underline">
+            {t.name}
+          </p>
+          <p className="truncate text-[11px] leading-tight opacity-75">
+            {kindLabel[kind]}
+            {t.year > 0 ? ` · ${t.year}` : ""}
+          </p>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function AisleSign({ children }: { children: string }) {
+  return <h2 className="aisle-sign px-4 py-1.5 text-sm sm:text-base">{children}</h2>;
+}
+
+/** One shelf that scrolls sideways. */
+function Shelf({
+  name,
+  titles,
+  total,
+  onOpen,
+}: {
+  name: string;
+  titles: Title[];
+  total: number;
+  onOpen?: () => void;
+}) {
+  const row = useRef<HTMLUListElement>(null);
+  const slide = (dir: 1 | -1) =>
+    row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: "smooth" });
+  const arrow =
+    "hidden h-8 w-8 place-items-center rounded-md border border-border bg-card text-foreground hover:border-primary sm:grid";
+  return (
+    <section className="mt-8">
+      <div className="flex items-end justify-between gap-3 px-3">
+        <AisleSign>{name}</AisleSign>
+        <div className="flex items-center gap-2 pb-1.5">
+          {onOpen && total > titles.length && (
+            <button onClick={onOpen} className="text-sm font-semibold hover:underline">
+              Ver os {total}
+            </button>
+          )}
+          <button onClick={() => slide(-1)} aria-label={`Voltar em ${name}`} className={arrow}>
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button onClick={() => slide(1)} aria-label={`Avançar em ${name}`} className={arrow}>
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      <ul ref={row} className="shelf shelf-row flex overflow-x-auto px-2 pt-5">
+        {titles.map((t) => (
+          <li key={t.id} className="w-32 shrink-0 sm:w-40">
+            <RentalCase t={t} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Someone found by the search, shown as a store membership card. */
+function MemberCard({ u }: { u: Profile }) {
+  return (
+    <Link
+      to="/u/$username"
+      params={{ username: u.username }}
+      className="block overflow-hidden rounded-lg border border-border bg-card hover:border-primary"
+    >
+      <p className="store-front px-3 py-1 text-xs font-bold">Carteirinha de sócio</p>
+      <div className="flex items-center gap-3 p-3">
+        <Avatar name={u.display_name} hue={u.avatar_hue} size={40} src={u.avatar_url} />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{u.display_name}</p>
+          <p className="truncate text-xs text-muted-foreground">@{u.username}</p>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/** Search page dressed as a video rental store: browse the shelves or ask at the counter. */
+export function Locadora() {
+  const [q, setQ] = useState("");
+  const [k, setK] = useState<Kind | "all">("all");
+  const [genre, setGenre] = useState<string | null>(null);
+  const [tip, setTip] = useState<Title | null>(null);
+  const { data: titles, isLoading, isError } = useQuery(titlesQuery);
+  const ql = q.trim().toLowerCase();
+  const { data: people } = useQuery({
+    queryKey: ["people", ql],
+    enabled: ql.length >= 2,
+    queryFn: async () =>
+      (
+        await supabase
+          .from("profiles")
+          .select("*")
+          .or(
+            `username.ilike.%${ql.replace(/[%,()]/g, "")}%,display_name.ilike.%${ql.replace(/[%,()]/g, "")}%`,
+          )
+          .limit(8)
+      ).data ?? [],
+  });
+  const { data: lists } = useQuery({
+    queryKey: ["list-search", ql],
+    enabled: ql.length >= 2,
+    queryFn: () => searchLists({ data: { q: ql } }),
+  });
+
+  const inAisle = useMemo(
+    () => (titles ?? []).filter((t) => k === "all" || t.kind === k),
+    [titles, k],
+  );
+  const shelves = useMemo(() => buildShelves(inAisle), [inAisle]);
+  const browsing = !ql && !genre;
+  const found = browsing ? [] : matchTitles(inAisle, ql, genre);
+
+  function askClerk() {
+    const others = inAisle.filter((t) => t.id !== tip?.id);
+    setTip(others[Math.floor(Math.random() * others.length)] ?? null);
+  }
+  function changeAisle(next: Kind | "all") {
+    setK(next);
+    setGenre(null);
+    setTip(null);
+  }
+
+  return (
+    <>
+      <div className="overflow-hidden rounded-xl">
+        <div aria-hidden className="store-awning h-8" />
+        <div className="store-front px-4 pb-6 pt-5 sm:px-8">
+          <h1 className="store-sign text-3xl sm:text-5xl">Locadora Lorebox</h1>
+          <div className="relative mt-5">
+            <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              aria-label="Pesquisar na locadora"
+              placeholder="Título, gênero, pessoa, lista"
+              className="w-full rounded-lg border border-input bg-background py-3.5 pl-11 pr-11 text-foreground outline-none placeholder:text-sm sm:placeholder:text-base focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            {q && (
+              <button
+                onClick={() => setQ("")}
+                aria-label="Limpar pesquisa"
+                className="absolute right-3 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {AISLES.map((a) => (
+              <button
+                key={a.k}
+                onClick={() => changeAisle(a.k)}
+                aria-pressed={k === a.k}
+                className={cn(
+                  "rounded-md px-3 py-1.5 text-sm font-semibold",
+                  k === a.k ? "bg-brand text-primary-foreground" : "bg-white/12 hover:bg-white/20",
+                )}
+              >
+                {a.l}
+              </button>
+            ))}
+            <button
+              onClick={askClerk}
+              disabled={inAisle.length === 0}
+              className="py-1.5 text-sm font-semibold underline underline-offset-4 disabled:opacity-60 sm:ml-auto"
+            >
+              {tip ? "Pedir outra dica" : "Pedir dica ao balconista"}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {tip && (
+        <section
+          aria-live="polite"
+          className="mt-4 flex gap-4 rounded-xl border border-border bg-card p-4"
+        >
+          <div className="relative aspect-[2/3] w-20 shrink-0 self-start overflow-hidden rounded-sm">
+            <CoverArt id={tip.id} kind={tip.kind as Kind} hue={tip.hue} />
+            <CoverImage id={tip.id} alt="" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-muted-foreground">O balconista indica</p>
+            <p className="font-display text-lg font-bold leading-tight">{tip.name}</p>
+            <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{tip.synopsis}</p>
+            <Link
+              to="/titulo/$id"
+              params={{ id: tip.id }}
+              className="mt-2 inline-block text-sm font-semibold underline underline-offset-4"
+            >
+              Ver a caixinha
+            </Link>
+          </div>
+          <button
+            onClick={() => setTip(null)}
+            aria-label="Fechar dica"
+            className="grid h-8 w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </section>
+      )}
+
+      {ql.length >= 2 && people && people.length > 0 && (
+        <section className="mt-6">
+          <h2 className="font-bold">Pessoas</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {people.map((u) => (
+              <MemberCard key={u.id} u={u} />
+            ))}
+          </div>
+        </section>
+      )}
+      {ql.length >= 2 && lists && lists.length > 0 && (
+        <section className="mt-6">
+          <h2 className="font-bold">Listas públicas</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {lists.map((l) => (
+              <ListCard key={l.id} list={l} showOwner />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {isLoading && <p className="mt-8 text-sm text-muted-foreground">Arrumando as prateleiras…</p>}
+      {isError && (
+        <p className="mt-8 text-sm text-muted-foreground">
+          Não deu para carregar o catálogo. Atualize a página para tentar de novo.
+        </p>
+      )}
+
+      {browsing &&
+        shelves.map((s) => (
+          <Shelf
+            key={`${k}-${s.name}`}
+            name={s.name}
+            titles={s.titles}
+            total={s.total}
+            {...(s.genre ? { onOpen: () => setGenre(s.genre) } : {})}
+          />
+        ))}
+
+      {!browsing && found.length > 0 && (
+        <section className="mt-8">
+          <div className="flex items-end justify-between gap-3 px-3">
+            <AisleSign>{genre ?? "Resultados"}</AisleSign>
+            <div className="flex items-center gap-3 pb-1.5 text-sm">
+              <span className="text-muted-foreground">
+                {found.length} {found.length === 1 ? "título" : "títulos"}
+              </span>
+              {genre && (
+                <button onClick={() => setGenre(null)} className="font-semibold hover:underline">
+                  Todas as prateleiras
+                </button>
+              )}
+            </div>
+          </div>
+          <ul className="shelf shelf-grid grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6">
+            {found.map((t) => (
+              <li key={t.id} className="relative pt-5">
+                <RentalCase t={t} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!browsing && titles && found.length === 0 && (
+        <p className="mt-10 text-center text-muted-foreground">
+          {ql ? `Não temos “${q.trim()}” nas prateleiras.` : "Esta prateleira está vazia."}
+        </p>
+      )}
+      {titles && <WebSearch q={q} catalog={titles} {...(k === "all" ? {} : { kind: k })} />}
+    </>
+  );
+}
