@@ -29,5 +29,5 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- Group tables are server-only: keep RLS enabled, no client-role policies or grants, and verify membership in server handlers before privileged access; this prevents direct browser access to private conversations.
+- Group and list tables (`groups`, `group_members`, `group_messages`, `lists`, `list_items`) are server-only: keep RLS enabled, no client-role policies or grants, and verify membership or ownership (and list visibility) in server handlers before privileged access; this prevents direct browser access to private conversations and private lists.
 - The phone app lives in `expo/` and reaches data only through operations declared under `src/routes/api/public/` and called via the generated `expo/lib/api.gen.ts`; installed builds depend on those schemas, so change them additively.

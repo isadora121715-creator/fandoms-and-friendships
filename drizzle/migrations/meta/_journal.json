@@ -71,6 +71,13 @@
       "when": 1797980001562,
       "tag": "0009_index_blocks_and_reports_foreign_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798388161602,
+      "tag": "0010_create_server_only_lists",
+      "breakpoints": true
     }
   ]
 }
