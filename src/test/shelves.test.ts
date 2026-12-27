@@ -30,6 +30,11 @@ describe("Prateleiras da locadora", () => {
     expect(s[0]?.titles).toHaveLength(2);
     expect(buildShelves([])).toEqual([]);
   });
+  it("guarda em Outros o que ficou sem prateleira de gênero", () => {
+    const s = buildShelves([...drama, title("raro", 0, ["Faroeste"]), title("sem", 0, [])]);
+    expect(s.at(-1)?.name).toBe("Outros");
+    expect(s.at(-1)?.titles.map((t) => t.id)).toEqual(["raro", "sem"]);
+  });
   it("pesquisa por nome ou gênero dentro da prateleira aberta", () => {
     const all = [...drama, ...terror];
     expect(matchTitles(all, "TERROR", null)).toHaveLength(5);

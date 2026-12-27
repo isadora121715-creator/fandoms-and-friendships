@@ -28,9 +28,16 @@ export function buildShelves(titles: Title[]): ShelfData[] {
     }));
   // Too few titles to fill any genre: one shelf with everything, so nothing is hidden.
   if (genres.length === 0) return [{ name: "Na loja", genre: null, titles, total: titles.length }];
-  return newest.length > 0
-    ? [{ name: "Lançamentos", genre: null, titles: newest, total: newest.length }, ...genres]
-    : genres;
+  // Titles whose genres got no shelf still need a place to be found.
+  const shown = new Set(genres.map((s) => s.genre));
+  const rest = titles.filter((t) => !t.genres.some((g) => shown.has(g)));
+  return [
+    ...(newest.length > 0
+      ? [{ name: "Lançamentos", genre: null, titles: newest, total: newest.length }]
+      : []),
+    ...genres,
+    ...(rest.length > 0 ? [{ name: "Outros", genre: null, titles: rest, total: rest.length }] : []),
+  ];
 }
 
 /** Titles matching the typed text (name or genre) inside the open genre shelf, if any. */

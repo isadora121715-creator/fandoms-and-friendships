@@ -276,10 +276,10 @@ html.light {
   background-position: 0 100%;
   background-repeat: no-repeat;
 }
-.shelf-row {
+.no-scrollbar {
   scrollbar-width: none;
 }
-.shelf-row::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .shelf-grid {
