@@ -15,7 +15,7 @@ create table public.moderators (
   created_at timestamptz not null default now()
 );
 alter table public.content_reports
-  add column kind text not null default 'post' check (kind in ('perfil','post','comentario','episodio','mensagem','grupo','lista')),
+  add column kind text not null default 'post' check (kind in ('perfil','post','comentario','episodio','mensagem','grupo','lista','tierlist','tiercoment')),
   add column target_id text,
   add column context text not null default '' check (char_length(context) <= 2000),
   add column status text not null default 'aberta' check (status in ('aberta','resolvida')),

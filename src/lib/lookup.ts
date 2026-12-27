@@ -233,3 +233,110 @@ export async function findFilmCast(t: { name: string; year: number }): Promise<F
     }))
     .filter((c): c is FilmCastMember => !!c.actor);
 }
+
+// ---- characters of any title ------------------------------------------------------------
+
+export type Character = { id: string; name: string; image: string | null };
+
+/** Wikidata classes that mean "a character" (video game, fictional human, animated, film…). */
+const CHARACTER_CLASSES = new Set([
+  "Q1569167",
+  "Q15632617",
+  "Q95074",
+  "Q15773317",
+  "Q15773347",
+  "Q15711870",
+  "Q80447738",
+  "Q87576284",
+  "Q1114461",
+]);
+const claimIds = (e: WdEntity | undefined, p: string) =>
+  (e?.claims?.[p] ?? [])
+    .map((c) => (c.mainsnak.datavalue?.value as { id?: string } | undefined)?.id)
+    .filter((x): x is string => !!x);
+
+/** Characters listed on Wikidata for a game or film, with the picture of their article if any. */
+async function wikidataCharacters(t: T): Promise<Character[]> {
+  const page = (await findPage("pt", t, true)) ?? (await findPage("en", t, true));
+  const qid = page?.pageprops?.wikibase_item;
+  if (!qid) return [];
+  const listed = claimIds(
+    (await wikidata({ action: "wbgetentities", ids: qid, props: "claims" }))[qid],
+    "P674",
+  );
+  // Characters that name this work as theirs, even when the work doesn't list them.
+  const u = new URL("https://www.wikidata.org/w/api.php");
+  Object.entries({
+    action: "query",
+    list: "search",
+    srsearch: `haswbstatement:P1441=${qid}`,
+    srlimit: "50",
+    format: "json",
+    origin: "*",
+  }).forEach(([k, v]) => u.searchParams.set(k, v));
+  const found = await json<{ query?: { search: { title: string }[] } }>(u.toString())
+    .then((r) => (r.query?.search ?? []).map((s) => s.title))
+    .catch(() => [] as string[]);
+  const ids = [...new Set([...listed, ...found])].slice(0, 50);
+  if (!ids.length) return [];
+  const ents = (await wikidata({
+    action: "wbgetentities",
+    ids: ids.join("|"),
+    props: "labels|claims|sitelinks",
+    languages: "pt-br|pt|en|mul",
+    sitefilter: "enwiki",
+  })) as Record<string, WdEntity & { sitelinks?: { enwiki?: { title: string } } }>;
+  const people = ids.filter(
+    (id) => listed.includes(id) || claimIds(ents[id], "P31").some((c) => CHARACTER_CLASSES.has(c)),
+  );
+  const article = (id: string) => ents[id]?.sitelinks?.enwiki?.title;
+  const titles = people.map(article).filter((x): x is string => !!x);
+  const pictures = new Map<string, string>();
+  if (titles.length)
+    for (const p of await wiki("en", {
+      action: "query",
+      titles: titles.join("|"),
+      prop: "pageimages",
+      pilicense: "any",
+      piprop: "thumbnail",
+      pithumbsize: "250",
+      pilimit: "50",
+    }).catch(() => [] as WikiPage[]))
+      if (p.thumbnail) pictures.set(p.title, p.thumbnail.source.split("?")[0]!);
+  return people.flatMap((id) => {
+    const l = ents[id]?.labels;
+    const name = (l?.["pt-br"] ?? l?.["pt"] ?? l?.["en"] ?? l?.["mul"])?.value;
+    return name ? [{ id, name, image: pictures.get(article(id) ?? "") ?? null }] : [];
+  });
+}
+
+/** Characters of a series (TVMaze), film (cast roles) or game (Wikidata), without repeats. */
+export async function findCharacters(t: T): Promise<Character[]> {
+  let list: Character[] = [];
+  if (t.kind === "serie") {
+    const show = await findShow(t);
+    if (show) {
+      type Pic = { medium: string } | null;
+      const cast = await json<
+        { person: { image: Pic }; character: { id: number; name: string; image: Pic } }[]
+      >(`https://api.tvmaze.com/shows/${show.id}/cast`);
+      list = cast.map((c) => ({
+        id: `tv${c.character.id}`,
+        name: c.character.name,
+        image: c.character.image?.medium ?? c.person.image?.medium ?? null,
+      }));
+    }
+  } else if (t.kind === "filme") {
+    list = (await findFilmCast(t))
+      .filter((c) => c.character)
+      .map((c) => ({ id: `ator-${slugify(c.actor)}`, name: c.character!, image: c.image }));
+  }
+  if (list.length < 3) list = [...list, ...(await wikidataCharacters(t))];
+  const seen = new Set<string>();
+  return list
+    .map((c) => ({ ...c, image: c.image?.replace(/^http:/, "https:") ?? null }))
+    .filter((c) => {
+      const k = slugify(c.name) || c.id;
+      return seen.has(k) ? false : (seen.add(k), true);
+    });
+}

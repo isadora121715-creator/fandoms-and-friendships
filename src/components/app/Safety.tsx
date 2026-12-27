@@ -38,6 +38,8 @@ const WHAT: Record<ReportKind, string> = {
   mensagem: "mensagem",
   grupo: "mensagem",
   lista: "lista",
+  tierlist: "tier list",
+  tiercoment: "comentário",
 };
 
 function ReportDialog({

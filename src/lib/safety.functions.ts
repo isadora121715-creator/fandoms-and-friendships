@@ -156,7 +156,17 @@ export const REPORT_REASONS = [
   "Spam ou golpe",
   "Outro motivo",
 ] as const;
-const kinds = ["perfil", "post", "comentario", "episodio", "mensagem", "grupo", "lista"] as const;
+const kinds = [
+  "perfil",
+  "post",
+  "comentario",
+  "episodio",
+  "mensagem",
+  "grupo",
+  "lista",
+  "tierlist",
+  "tiercoment",
+] as const;
 export type ReportKind = (typeof kinds)[number];
 
 const TABLE: Partial<Record<ReportKind, string>> = {
@@ -165,6 +175,8 @@ const TABLE: Partial<Record<ReportKind, string>> = {
   episodio: "episode_comments",
   mensagem: "direct_messages",
   grupo: "group_messages",
+  tierlist: "tier_lists",
+  tiercoment: "tier_list_comments",
 };
 
 /** Finds the reported item, checking that the reporter can really see private messages. */
@@ -189,6 +201,16 @@ async function findTarget(from: From, kind: ReportKind, id: string, me: string) 
     );
     if (!l?.is_public) throw gone;
     return { owner: l.user_id, text: `${l.name}\n${l.description}` };
+  }
+  if (kind === "tierlist") {
+    const l = check<{
+      user_id: string;
+      name: string;
+      rows: { items: { name: string }[] }[];
+    } | null>(await from("tier_lists").select("user_id, name, rows").eq("id", id).maybeSingle());
+    if (!l) throw gone;
+    const names = l.rows.flatMap((r) => r.items.map((i) => i.name));
+    return { owner: l.user_id, text: `${l.name}\n${names.join(", ")}` };
   }
   const row = check<{
     user_id: string;

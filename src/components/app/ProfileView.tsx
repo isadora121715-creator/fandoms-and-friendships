@@ -17,14 +17,16 @@ import { Avatar, Poster, Stars } from "./bits";
 import { PostCard } from "./PostCard";
 import { AvatarPicker } from "./AvatarPicker";
 import { ProfileLists, useListsSupport } from "./Lists";
+import { ProfileTierLists, useTierSupport } from "./TierLists";
 import { BlockedNotice, PersonActions, useProfileAccess } from "./Safety";
 import { FollowButton, FollowLists, FollowsYou, type FollowTab } from "./Follow";
 
-type Tab = Kind | "listas" | "posts" | "salvos";
+type Tab = Kind | "tier" | "listas" | "posts" | "salvos";
 const tabs: { k: Tab; l: string; own?: boolean }[] = [
   { k: "jogo", l: "Jogos" },
   { k: "serie", l: "Séries" },
   { k: "filme", l: "Filmes" },
+  { k: "tier", l: "Tier lists" },
   { k: "listas", l: "Listas" },
   { k: "posts", l: "Publicações" },
   { k: "salvos", l: "Salvos", own: true },
@@ -47,6 +49,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   const [lists, setLists] = useState<FollowTab | null>(null);
   useEffect(() => setLists(null), [username]);
   const hasLists = useListsSupport(p?.id ?? "");
+  const hasTiers = useTierSupport(p?.id ?? "");
   const access = useProfileAccess(p && !isMe ? p.id : null);
 
   if (isLoading) return <p className="text-muted-foreground">Carregando…</p>;
@@ -184,18 +187,26 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
 
       <div className="mt-8 flex gap-1 overflow-x-auto border-b border-border">
         {tabs
-          .filter((t) => !access?.hidden && (!t.own || isMe) && (t.k !== "listas" || hasLists))
+          .filter(
+            (t) =>
+              !access?.hidden &&
+              (!t.own || isMe) &&
+              (t.k !== "listas" || hasLists) &&
+              (t.k !== "tier" || hasTiers),
+          )
           .map((t) => (
             <button
               key={t.k}
               onClick={() => setTab(t.k)}
-              className={`border-b-2 px-4 py-2 text-sm ${tab === t.k ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}
+              className={`shrink-0 border-b-2 px-4 py-2 text-sm ${tab === t.k ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}
             >
               {t.l}
             </button>
           ))}
       </div>
-      {access?.hidden ? null : tab === "listas" ? (
+      {access?.hidden ? null : tab === "tier" ? (
+        <ProfileTierLists userId={p.id} isMe={isMe} />
+      ) : tab === "listas" ? (
         <ProfileLists userId={p.id} isMe={isMe} />
       ) : tab === "salvos" ? (
         <div className="mt-4 max-w-2xl space-y-3">

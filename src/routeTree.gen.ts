@@ -28,6 +28,8 @@ import { Route as AuthenticatedGruposIdRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedListasIdRouteImport } from './routes/_authenticated/listas.$id'
 import { Route as AuthenticatedMensagensIndexRouteImport } from './routes/_authenticated/mensagens.index'
 import { Route as AuthenticatedMensagensIdRouteImport } from './routes/_authenticated/mensagens.$id'
+import { Route as AuthenticatedTierlistIdRouteImport } from './routes/_authenticated/tierlist.$id'
+import { Route as AuthenticatedTierlistNovaRouteImport } from './routes/_authenticated/tierlist.nova'
 import { Route as AuthenticatedTituloIdRouteImport } from './routes/_authenticated/titulo.$id'
 import { Route as AuthenticatedUUsernameRouteImport } from './routes/_authenticated/u.$username'
 import { Route as ApiPublicBlocksRouteImport } from './routes/api/public/blocks'
@@ -143,6 +145,17 @@ const AuthenticatedMensagensIdRoute =
     path: '/mensagens/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedTierlistIdRoute = AuthenticatedTierlistIdRouteImport.update({
+  id: '/tierlist/$id',
+  path: '/tierlist/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedTierlistNovaRoute =
+  AuthenticatedTierlistNovaRouteImport.update({
+    id: '/tierlist/nova',
+    path: '/tierlist/nova',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedTituloIdRoute = AuthenticatedTituloIdRouteImport.update({
   id: '/titulo/$id',
   path: '/titulo/$id',
@@ -230,6 +243,8 @@ export interface FileRoutesByFullPath {
   '/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/listas/$id': typeof AuthenticatedListasIdRoute
   '/mensagens/$id': typeof AuthenticatedMensagensIdRoute
+  '/tierlist/$id': typeof AuthenticatedTierlistIdRoute
+  '/tierlist/nova': typeof AuthenticatedTierlistNovaRoute
   '/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
@@ -264,6 +279,8 @@ export interface FileRoutesByTo {
   '/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/listas/$id': typeof AuthenticatedListasIdRoute
   '/mensagens/$id': typeof AuthenticatedMensagensIdRoute
+  '/tierlist/$id': typeof AuthenticatedTierlistIdRoute
+  '/tierlist/nova': typeof AuthenticatedTierlistNovaRoute
   '/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
@@ -300,6 +317,8 @@ export interface FileRoutesById {
   '/_authenticated/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/_authenticated/listas/$id': typeof AuthenticatedListasIdRoute
   '/_authenticated/mensagens/$id': typeof AuthenticatedMensagensIdRoute
+  '/_authenticated/tierlist/$id': typeof AuthenticatedTierlistIdRoute
+  '/_authenticated/tierlist/nova': typeof AuthenticatedTierlistNovaRoute
   '/_authenticated/titulo/$id': typeof AuthenticatedTituloIdRoute
   '/_authenticated/u/$username': typeof AuthenticatedUUsernameRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
@@ -336,6 +355,8 @@ export interface FileRouteTypes {
     | '/grupos/$id'
     | '/listas/$id'
     | '/mensagens/$id'
+    | '/tierlist/$id'
+    | '/tierlist/nova'
     | '/titulo/$id'
     | '/u/$username'
     | '/api/public/blocks'
@@ -370,6 +391,8 @@ export interface FileRouteTypes {
     | '/grupos/$id'
     | '/listas/$id'
     | '/mensagens/$id'
+    | '/tierlist/$id'
+    | '/tierlist/nova'
     | '/titulo/$id'
     | '/u/$username'
     | '/api/public/blocks'
@@ -405,6 +428,8 @@ export interface FileRouteTypes {
     | '/_authenticated/grupos/$id'
     | '/_authenticated/listas/$id'
     | '/_authenticated/mensagens/$id'
+    | '/_authenticated/tierlist/$id'
+    | '/_authenticated/tierlist/nova'
     | '/_authenticated/titulo/$id'
     | '/_authenticated/u/$username'
     | '/api/public/blocks'
@@ -572,6 +597,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMensagensIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/tierlist/$id': {
+      id: '/_authenticated/tierlist/$id'
+      path: '/tierlist/$id'
+      fullPath: '/tierlist/$id'
+      preLoaderRoute: typeof AuthenticatedTierlistIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tierlist/nova': {
+      id: '/_authenticated/tierlist/nova'
+      path: '/tierlist/nova'
+      fullPath: '/tierlist/nova'
+      preLoaderRoute: typeof AuthenticatedTierlistNovaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/titulo/$id': {
       id: '/_authenticated/titulo/$id'
       path: '/titulo/$id'
@@ -687,6 +726,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGruposIdRoute: typeof AuthenticatedGruposIdRoute
   AuthenticatedListasIdRoute: typeof AuthenticatedListasIdRoute
   AuthenticatedMensagensIdRoute: typeof AuthenticatedMensagensIdRoute
+  AuthenticatedTierlistIdRoute: typeof AuthenticatedTierlistIdRoute
+  AuthenticatedTierlistNovaRoute: typeof AuthenticatedTierlistNovaRoute
   AuthenticatedTituloIdRoute: typeof AuthenticatedTituloIdRoute
   AuthenticatedUUsernameRoute: typeof AuthenticatedUUsernameRoute
   AuthenticatedComunidadesIndexRoute: typeof AuthenticatedComunidadesIndexRoute
@@ -708,6 +749,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGruposIdRoute: AuthenticatedGruposIdRoute,
   AuthenticatedListasIdRoute: AuthenticatedListasIdRoute,
   AuthenticatedMensagensIdRoute: AuthenticatedMensagensIdRoute,
+  AuthenticatedTierlistIdRoute: AuthenticatedTierlistIdRoute,
+  AuthenticatedTierlistNovaRoute: AuthenticatedTierlistNovaRoute,
   AuthenticatedTituloIdRoute: AuthenticatedTituloIdRoute,
   AuthenticatedUUsernameRoute: AuthenticatedUUsernameRoute,
   AuthenticatedComunidadesIndexRoute: AuthenticatedComunidadesIndexRoute,

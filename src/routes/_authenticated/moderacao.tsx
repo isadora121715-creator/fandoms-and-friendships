@@ -25,6 +25,8 @@ const KIND: Record<Report["kind"], string> = {
   mensagem: "Mensagem direta",
   grupo: "Mensagem de grupo",
   lista: "Lista",
+  tierlist: "Tier list",
+  tiercoment: "Comentário de tier list",
 };
 
 function Moderation() {

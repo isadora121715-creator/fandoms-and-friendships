@@ -11,6 +11,7 @@ import { SeriesCharacters, SeriesEpisodes, TimesWatched } from "@/components/app
 import { FILM_SLOT, saveWatchCount, useFilmWatches, useWatchSupport } from "@/lib/watch";
 import { FilmCast } from "@/components/app/FilmCast";
 import { AddToList, useListsSupport } from "@/components/app/Lists";
+import { TitleTierLists } from "@/components/app/TierLists";
 import { enrichTitle } from "@/lib/catalog.functions";
 import { setWallpaper, useWallpaper } from "@/lib/prefs";
 import {
@@ -365,6 +366,7 @@ function TitlePage() {
               ))}
             </dl>
             {kind === "serie" && <SeriesCharacters title={t} />}
+            <TitleTierLists titleId={id} />
           </>
         )}
 
