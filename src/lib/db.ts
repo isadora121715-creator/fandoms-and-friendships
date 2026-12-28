@@ -48,6 +48,7 @@ export const GENRES = [
   "Suspense",
   "Mistério",
   "Terror",
+  "Musical",
 ];
 
 /** Below this many titles the spreadsheet catalog hasn't been imported yet. */

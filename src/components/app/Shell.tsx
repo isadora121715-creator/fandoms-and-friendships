@@ -17,7 +17,7 @@ import { useEffect, useMemo, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { meQuery, SEED_MIN_TITLES, titlesQuery } from "@/lib/db";
 import { seedCatalog, seedReleases } from "@/lib/catalog.functions";
-import { RELEASE_DATES } from "@/lib/releases";
+import { MUSICAL_IDS, RELEASE_DATES } from "@/lib/releases";
 import { Avatar } from "./bits";
 import { inboxQuery } from "./Safety";
 import { Footer } from "./Footer";
@@ -63,16 +63,16 @@ function useImportOnce(needed: boolean, key: string, run: () => Promise<unknown>
 const importCatalog = () => seedCatalog();
 const importReleases = () => seedReleases();
 
-/** Imports the spreadsheet catalog, then this year's releases, when they aren't there yet. */
+/** Imports the spreadsheet catalog, then this year's releases and the musicals, when they aren't there yet. */
 function useEnsureCatalog() {
   const { data: titles } = useQuery(titlesQuery);
   const empty = !!titles && titles.length < SEED_MIN_TITLES;
   const outdated = useMemo(() => {
     const ids = new Set(titles?.map((t) => t.id));
-    return Object.keys(RELEASE_DATES).some((id) => !ids.has(id));
+    return [...Object.keys(RELEASE_DATES), ...MUSICAL_IDS].some((id) => !ids.has(id));
   }, [titles]);
   useImportOnce(empty, "lorebox_seeded", importCatalog);
-  useImportOnce(!!titles && !empty && outdated, "lorebox_releases", importReleases);
+  useImportOnce(!!titles && !empty && outdated, "lorebox_extras", importReleases);
 }
 
 export function Shell({ children }: { children: ReactNode }) {

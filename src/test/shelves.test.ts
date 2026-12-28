@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Title } from "@/lib/db";
-import { NEW_SEASONS, RELEASE_DATES, seasonBadge } from "@/lib/releases";
+import { MUSICAL_IDS, NEW_SEASONS, RELEASE_DATES, seasonBadge } from "@/lib/releases";
+import { MUSICALS } from "@/lib/musicals-data";
 import { RELEASES } from "@/lib/releases-data";
 import { SHELF_GENRES } from "@/lib/genres";
 import { TITLE_IMAGES } from "@/lib/catalog-images";
@@ -57,6 +58,24 @@ describe("Prateleiras da locadora", () => {
       ).toEqual([]);
     }
     expect(new Set(RELEASES.map((t) => t.id)).size).toBe(RELEASES.length);
+  });
+  it("Musical tem prateleira em Filmes e em Séries, com capa e gênero conhecido", () => {
+    for (const kind of ["filme", "serie"]) {
+      const all = MUSICALS.filter((t) => t.kind === kind).map((t) => ({ ...t, hue: 0 }));
+      expect(buildShelves(all).some((s) => s.genre === "Musical")).toBe(true);
+    }
+    for (const t of MUSICALS) {
+      expect(TITLE_IMAGES[t.id], t.id).toMatch(/^https:/);
+      expect(
+        t.genres.filter((g) => !SHELF_GENRES.includes(g)),
+        t.id,
+      ).toEqual([]);
+      expect(t.genres[0]).toBe("Musical");
+      expect(t.synopsis.length, t.id).toBeGreaterThan(40);
+    }
+    expect(MUSICALS.map((t) => t.id)).toEqual(MUSICAL_IDS);
+    const ids = [...MUSICALS, ...RELEASES].map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
   it("mostra tudo numa prateleira só quando há poucos títulos", () => {
     const s = buildShelves([title("a", 2000, ["Drama"]), title("b", 0, [])]);

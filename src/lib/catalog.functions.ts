@@ -321,28 +321,41 @@ export const titleShow = createServerFn({ method: "POST" })
 const trimSynopsis = (s: string) => (s.length > 700 ? s.slice(0, 697).trimEnd() + "…" : s);
 
 /**
- * Adds this year's releases that the catalog doesn't have yet. A title someone already added
- * under the same name is kept as it is.
+ * Adds this year's releases and the musicals that the catalog doesn't have yet. A title someone
+ * already added under the same name is kept as it is.
  */
 export const seedReleases = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { RELEASES } = await import("./releases-data");
+    const { MUSICALS, ALSO_MUSICAL } = await import("./musicals-data");
     const now = await supabaseAdmin.from("titles").select("id, kind, name");
     if (now.error) throw new Error(now.error.message);
     const key = (t: { kind: string; name: string }) => `${t.kind}:${slugify(t.name)}`;
     const ids = new Set(now.data.map((t) => t.id));
     const names = new Set(now.data.map(key));
-    const rows = RELEASES.filter((t) => !ids.has(t.id) && !names.has(key(t))).map((t) => ({
-      ...t,
-      hue: hueFor(t.id),
-    }));
+    const rows = [...RELEASES, ...MUSICALS]
+      .filter((t) => !ids.has(t.id) && !names.has(key(t)))
+      .map((t) => ({
+        ...t,
+        hue: hueFor(t.id),
+      }));
     if (rows.length === 0) return { inserted: 0 };
     const { error } = await supabaseAdmin
       .from("titles")
       .upsert(rows, { onConflict: "id", ignoreDuplicates: true });
     if (error) throw new Error(error.message);
+    // Together with the first musicals only: a moderator may take the genre off afterwards.
+    if (MUSICALS.every((m) => rows.some((r) => r.id === m.id))) {
+      const old = await supabaseAdmin.from("titles").select("id, genres").in("id", ALSO_MUSICAL);
+      for (const t of old.data ?? []) {
+        if (t.genres.includes("Musical")) continue;
+        const genres = [...t.genres, "Musical"];
+        const r = await supabaseAdmin.from("titles").update({ genres }).eq("id", t.id);
+        if (r.error) console.warn("Musical genre not saved", t.id, r.error.message);
+      }
+    }
     return { inserted: rows.length };
   });
 

@@ -712,4 +712,85 @@ export const TITLE_IMAGES: Record<string, string | null> = {
     "https://static.tvmaze.com/uploads/images/medium_portrait/639/1599787.jpg",
   "o-submarino-do-jim": "https://static.tvmaze.com/uploads/images/medium_portrait/629/1572861.jpg",
   "treasure-island": "https://static.tvmaze.com/uploads/images/medium_portrait/645/1613973.jpg",
+  "la-la-land-cantando-estacoes":
+    "https://upload.wikimedia.org/wikipedia/en/a/ab/La_La_Land_%28film%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "o-rei-do-show":
+    "https://upload.wikimedia.org/wikipedia/en/1/10/The_Greatest_Showman_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "mamma-mia-o-filme":
+    "https://upload.wikimedia.org/wikipedia/en/9/95/Mamma_Mia_%282008%29_US_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "mamma-mia-la-vamos-nos-de-novo":
+    "https://upload.wikimedia.org/wikipedia/en/b/be/Mamma_Mia%21_Here_We_Go_Again.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "os-miseraveis":
+    "https://upload.wikimedia.org/wikipedia/en/b/b0/Les-miserables-movie-poster1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  chicago:
+    "https://upload.wikimedia.org/wikipedia/en/f/f6/Chicago_%282002_film%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "moulin-rouge-amor-em-vermelho":
+    "https://upload.wikimedia.org/wikipedia/en/9/9f/Moulin_rouge_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "grease-nos-tempos-da-brilhantina":
+    "https://upload.wikimedia.org/wikipedia/en/e/e2/Grease_ver2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "a-novica-rebelde":
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Sound_of_music.jpg/500px-Sound_of_music.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "o-magico-de-oz":
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Wizard_of_oz_movie_poster.jpg/500px-Wizard_of_oz_movie_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "mary-poppins":
+    "https://upload.wikimedia.org/wikipedia/en/7/78/Marypoppins.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "cantando-na-chuva":
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Singin%27_in_the_Rain_%281952_poster%29.jpg/500px-Singin%27_in_the_Rain_%281952_poster%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "hairspray-em-busca-da-fama":
+    "https://upload.wikimedia.org/wikipedia/en/5/5c/Hairspray2007poster.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "high-school-musical":
+    "https://upload.wikimedia.org/wikipedia/en/a/a5/HSMposter.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "camp-rock":
+    "https://upload.wikimedia.org/wikipedia/en/e/e6/CampRockDVD.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "frozen-uma-aventura-congelante":
+    "https://upload.wikimedia.org/wikipedia/en/0/05/Frozen_%282013_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "moana-um-mar-de-aventuras":
+    "https://upload.wikimedia.org/wikipedia/en/2/26/Moana_Teaser_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  encanto:
+    "https://upload.wikimedia.org/wikipedia/en/8/83/Encanto_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "bohemian-rhapsody":
+    "https://upload.wikimedia.org/wikipedia/en/2/2e/Bohemian_Rhapsody_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  rocketman:
+    "https://upload.wikimedia.org/wikipedia/en/0/0f/Rocketman_%28film%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "nasce-uma-estrela":
+    "https://upload.wikimedia.org/wikipedia/en/3/39/A_Star_is_Born.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "sweeney-todd-o-barbeiro-demoniaco-da-rua-fleet":
+    "https://upload.wikimedia.org/wikipedia/en/4/4b/Sweeneylarge.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "o-fantasma-da-opera":
+    "https://upload.wikimedia.org/wikipedia/en/d/d6/Poto2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "amor-sublime-amor":
+    "https://upload.wikimedia.org/wikipedia/en/2/2e/West_Side_Story_2021_Official_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  wonka:
+    "https://upload.wikimedia.org/wikipedia/en/9/90/Wonka_2023_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "dreamgirls-em-busca-de-um-sonho":
+    "https://upload.wikimedia.org/wikipedia/en/f/f5/Dreamgirls.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "tick-tick-boom":
+    "https://upload.wikimedia.org/wikipedia/en/9/91/Tick_Tick_Boom_Movie_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "wicked-parte-2":
+    "https://upload.wikimedia.org/wikipedia/en/b/bf/Wicked_For_Good_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "guerreiras-do-k-pop":
+    "https://upload.wikimedia.org/wikipedia/en/9/93/KPDHposter.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "a-bela-e-a-fera":
+    "https://upload.wikimedia.org/wikipedia/en/d/d6/Beauty_and_the_Beast_2017_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  smash: "https://static.tvmaze.com/uploads/images/medium_portrait/2/6176.jpg",
+  "crazy-ex-girlfriend": "https://static.tvmaze.com/uploads/images/medium_portrait/228/570611.jpg",
+  "zoey-e-a-sua-fantastica-playlist":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/286/715860.jpg",
+  schmigadoon: "https://static.tvmaze.com/uploads/images/medium_portrait/453/1133956.jpg",
+  galavant: "https://static.tvmaze.com/uploads/images/medium_portrait/37/94356.jpg",
+  "julie-and-the-phantoms":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/269/674832.jpg",
+  rebelde: "https://static.tvmaze.com/uploads/images/medium_portrait/368/920036.jpg",
+  violetta: "https://static.tvmaze.com/uploads/images/medium_portrait/24/62335.jpg",
+  "sou-luna": "https://static.tvmaze.com/uploads/images/medium_portrait/65/164057.jpg",
+  "hannah-montana": "https://static.tvmaze.com/uploads/images/medium_portrait/6/15391.jpg",
+  "brilhante-victoria": "https://static.tvmaze.com/uploads/images/medium_portrait/441/1102783.jpg",
+  "big-time-rush": "https://static.tvmaze.com/uploads/images/medium_portrait/22/57325.jpg",
+  nashville: "https://static.tvmaze.com/uploads/images/medium_portrait/89/224913.jpg",
+  "empire-fama-e-poder": "https://static.tvmaze.com/uploads/images/medium_portrait/217/544852.jpg",
+  "grease-rise-of-the-pink-ladies":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/455/1138593.jpg",
+  "hazbin-hotel":
+    "https://upload.wikimedia.org/wikipedia/en/b/bf/Hazbin_Hotel_logo.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "the-get-down": "https://static.tvmaze.com/uploads/images/medium_portrait/101/253834.jpg",
 };
