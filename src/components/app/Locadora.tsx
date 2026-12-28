@@ -5,7 +5,9 @@ import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { searchLists } from "@/lib/lists.functions";
 import { kindLabel, titlesQuery, type Kind, type Profile, type Title } from "@/lib/db";
+import { RELEASES_SHELF, seasonBadge, type Seasons } from "@/lib/releases";
 import { buildShelves, matchTitles } from "@/lib/shelves";
+import { useNewSeasons } from "@/lib/tvmaze";
 import { cn } from "@/lib/utils";
 import { Avatar, CoverArt, CoverImage } from "./bits";
 import { AddToGenre, EditGenre, useSortedShelves } from "./GenreShelf";
@@ -20,7 +22,7 @@ const AISLES: { k: Kind | "all"; l: string }[] = [
 ];
 
 /** A title as a rental box (tape for films, box set for series, game case) with its shelf tag. */
-function RentalCase({ t }: { t: Title }) {
+function RentalCase({ t, badge }: { t: Title; badge?: string | null }) {
   const kind = t.kind as Kind;
   return (
     <Link
@@ -49,6 +51,11 @@ function RentalCase({ t }: { t: Title }) {
         <span className="relative min-h-0 flex-1 overflow-hidden">
           <CoverArt id={t.id} kind={kind} hue={t.hue} />
           <CoverImage id={t.id} alt="" />
+          {badge && (
+            <span className="absolute inset-x-0 bottom-0 bg-brand px-1 py-1 text-center text-[11px] font-bold leading-tight text-primary-foreground">
+              {badge}
+            </span>
+          )}
         </span>
       </div>
       <div className="flex h-16 items-center">
@@ -78,6 +85,7 @@ export function Shelf({
   onOpen,
   action,
   genre,
+  seasons,
 }: {
   name: string;
   titles: Title[];
@@ -85,6 +93,7 @@ export function Shelf({
   onOpen?: () => void;
   action?: ReactNode;
   genre?: string | null;
+  seasons?: Seasons;
 }) {
   const row = useRef<HTMLUListElement>(null);
   const slide = (dir: 1 | -1) =>
@@ -116,7 +125,7 @@ export function Shelf({
       <ul ref={row} className="shelf shelf-row no-scrollbar flex overflow-x-auto px-2 pt-5">
         {titles.map((t) => (
           <li key={t.id} className="relative -mt-5 w-32 shrink-0 pt-5 sm:w-40">
-            <RentalCase t={t} />
+            <RentalCase t={t} badge={genre === RELEASES_SHELF ? seasonBadge(t, seasons) : null} />
             {genre && <EditGenre title={t} genre={genre} />}
           </li>
         ))}
@@ -267,12 +276,14 @@ export function ResultShelf({
   onBack,
   action,
   genre,
+  seasons,
 }: {
   name: string;
   titles: Title[];
   onBack?: () => void;
   action?: ReactNode;
   genre?: string | null;
+  seasons?: Seasons;
 }) {
   return (
     <section className="mt-8">
@@ -293,7 +304,7 @@ export function ResultShelf({
       <ul className="shelf shelf-grid grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6">
         {titles.map((t) => (
           <li key={t.id} className="relative pt-5">
-            <RentalCase t={t} />
+            <RentalCase t={t} badge={genre === RELEASES_SHELF ? seasonBadge(t, seasons) : null} />
             {genre && <EditGenre title={t} genre={genre} />}
           </li>
         ))}
@@ -329,6 +340,7 @@ export function Locadora() {
   const [genre, setGenre] = useState<string | null>(null);
   const { data: titles, isLoading, isError } = useQuery(titlesQuery);
   useSortedShelves(titles);
+  const seasons = useNewSeasons(titles);
   const ql = q.trim().toLowerCase();
   const plus = (g: string) => <AddToGenre genre={g} kind={k === "all" ? undefined : k} />;
   const { data: people } = useQuery({
@@ -356,9 +368,9 @@ export function Locadora() {
     [titles, k],
   );
   const clerk = useClerk(inAisle);
-  const shelves = useMemo(() => buildShelves(inAisle), [inAisle]);
+  const shelves = useMemo(() => buildShelves(inAisle, seasons), [inAisle, seasons]);
   const browsing = !ql && !genre;
-  const found = browsing ? [] : matchTitles(inAisle, ql, genre);
+  const found = browsing ? [] : matchTitles(inAisle, ql, genre, seasons);
 
   function changeAisle(next: Kind | "all") {
     setK(next);
@@ -421,6 +433,7 @@ export function Locadora() {
             titles={s.titles}
             total={s.total}
             genre={s.genre}
+            seasons={seasons}
             {...(s.genre ? { onOpen: () => setGenre(s.genre), action: plus(s.genre) } : {})}
           />
         ))}
@@ -430,6 +443,7 @@ export function Locadora() {
           name={genre ?? "Resultados"}
           titles={found}
           genre={genre}
+          seasons={seasons}
           {...(genre ? { onBack: () => setGenre(null), action: plus(genre) } : {})}
         />
       )}

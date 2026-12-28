@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { titlesQuery, kindPlural, type Kind } from "@/lib/db";
+import { RELEASES_SHELF } from "@/lib/releases";
 import { buildShelves, matchTitles } from "@/lib/shelves";
+import { useNewSeasons } from "@/lib/tvmaze";
 import { Shell } from "./Shell";
 import { ClerkTip, ResultShelf, Shelf, StoreButton, StoreFront, useClerk } from "./Locadora";
 import { AddToGenre, useSortedShelves } from "./GenreShelf";
@@ -26,6 +28,7 @@ export function KindCatalog({ kind }: { kind: Kind }) {
   const [extra, setExtra] = useState<string | null>(null);
 
   useSortedShelves(titles);
+  const seasons = useNewSeasons(titles);
   const ofKind = useMemo(() => (titles ?? []).filter((t) => t.kind === kind), [titles, kind]);
   const genres = useMemo(() => {
     const count = new Map<string, number>();
@@ -49,9 +52,10 @@ export function KindCatalog({ kind }: { kind: Kind }) {
     [ofKind, extra],
   );
   const clerk = useClerk(inStore);
-  const shelves = useMemo(() => buildShelves(ofKind), [ofKind]);
+  const shelves = useMemo(() => buildShelves(ofKind, seasons), [ofKind, seasons]);
+  const hasReleases = shelves.some((s) => s.genre === RELEASES_SHELF);
   const browsing = !q.trim() && !genre && !extra;
-  const found = browsing ? [] : matchTitles(inStore, q, genre);
+  const found = browsing ? [] : matchTitles(inStore, q, genre, seasons);
 
   return (
     <Shell>
@@ -77,7 +81,7 @@ export function KindCatalog({ kind }: { kind: Kind }) {
       <ClerkTip clerk={clerk} />
 
       <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto sm:flex-wrap">
-        {[null, ...genres].map((g) => (
+        {[null, ...(hasReleases ? [RELEASES_SHELF] : []), ...genres].map((g) => (
           <button
             key={g ?? "todos"}
             onClick={() => setGenre(genre === g ? null : g)}
@@ -103,6 +107,7 @@ export function KindCatalog({ kind }: { kind: Kind }) {
             titles={s.titles}
             total={s.total}
             genre={s.genre}
+            seasons={seasons}
             {...(s.genre
               ? {
                   onOpen: () => setGenre(s.genre),
@@ -116,6 +121,7 @@ export function KindCatalog({ kind }: { kind: Kind }) {
           name={genre ?? extra ?? "Resultados"}
           titles={found}
           genre={genre}
+          seasons={seasons}
           action={genre && <AddToGenre genre={genre} kind={kind} />}
           onBack={() => {
             setQ("");

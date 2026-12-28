@@ -529,4 +529,187 @@ export const TITLE_IMAGES: Record<string, string | null> = {
   suits: "https://static.tvmaze.com/uploads/images/medium_portrait/393/983536.jpg",
   "the-vampire-diaries": "https://static.tvmaze.com/uploads/images/medium_portrait/271/677698.jpg",
   "the-body": "https://static.tvmaze.com/uploads/images/medium_portrait/644/1612276.jpg",
+  "a-odisseia":
+    "https://upload.wikimedia.org/wikipedia/en/9/90/The_Odyssey_%282026_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "homem-aranha-um-novo-dia":
+    "https://upload.wikimedia.org/wikipedia/en/9/9a/Spider-Man_Brand_New_Day_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "vingadores-doutor-destino":
+    "https://upload.wikimedia.org/wikipedia/en/e/ee/Avengers_Doomsday_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "toy-story-5":
+    "https://upload.wikimedia.org/wikipedia/en/0/08/Toy_Story_5_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "super-mario-galaxy-o-filme":
+    "https://upload.wikimedia.org/wikipedia/en/b/bf/The_Super_Mario_Galaxy_Movie_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "devoradores-de-estrelas":
+    "https://upload.wikimedia.org/wikipedia/en/3/3b/Project_Hail_Mary_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  michael:
+    "https://upload.wikimedia.org/wikipedia/en/3/37/Michael_%282026_film_poster%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "backrooms-um-nao-lugar":
+    "https://upload.wikimedia.org/wikipedia/en/3/3d/Backrooms_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "minions-monstros":
+    "https://upload.wikimedia.org/wikipedia/en/9/9d/Minions_%26_Monsters_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "duna-parte-3":
+    "https://upload.wikimedia.org/wikipedia/en/7/7b/Dune_Part_Three_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "dia-d":
+    "https://upload.wikimedia.org/wikipedia/en/c/c3/Disclosure_Day_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "supergirl-2026":
+    "https://upload.wikimedia.org/wikipedia/en/5/58/Supergirl_%282026_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "o-diabo-veste-prada-2":
+    "https://upload.wikimedia.org/wikipedia/en/9/97/The_Devil_Wears_Prada_2_%28film_poster%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "cara-de-um-focinho-de-outro":
+    "https://upload.wikimedia.org/wikipedia/en/6/6c/Hoppers_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "o-morro-dos-ventos-uivantes-2026":
+    "https://upload.wikimedia.org/wikipedia/en/f/f9/Wuthering_Heights_%282026_film%29_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "mortal-kombat-ii":
+    "https://upload.wikimedia.org/wikipedia/en/9/9a/Mortal_Kombat_II_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "angry-birds-3-o-filme":
+    "https://upload.wikimedia.org/wikipedia/en/0/08/The_Angry_Birds_Movie_3_teaser_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  digger:
+    "https://upload.wikimedia.org/wikipedia/en/7/7b/Digger_%282026_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "star-wars-o-mandaloriano-e-grogu":
+    "https://upload.wikimedia.org/wikipedia/en/4/4c/The_Mandalorian_and_Grogu_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "panico-7":
+    "https://upload.wikimedia.org/wikipedia/en/c/c2/Scream_7_%28poster%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "jogos-vorazes-amanhecer-na-colheita":
+    "https://upload.wikimedia.org/wikipedia/en/d/da/The_Hunger_Games_-_Sunrise_on_the_Reaping_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "moana-2026":
+    "https://upload.wikimedia.org/wikipedia/en/c/c1/Moana_%282026_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "o-gatola-da-cartola-2026":
+    "https://upload.wikimedia.org/wikipedia/en/e/e4/The_Cat_in_the_Hat_%282026_film_poster%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "mestres-do-universo-2026":
+    "https://upload.wikimedia.org/wikipedia/en/0/09/Masters_of_the_Universe_2026_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "cara-de-barro":
+    "https://upload.wikimedia.org/wikipedia/en/4/4f/Clayface_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "a-noiva":
+    "https://upload.wikimedia.org/wikipedia/en/b/b0/The_Bride%21_%282026%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  socorro:
+    "https://upload.wikimedia.org/wikipedia/en/0/0f/Send_Help_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "o-drama":
+    "https://upload.wikimedia.org/wikipedia/en/5/54/The_Drama_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "coyote-vs-acme":
+    "https://upload.wikimedia.org/wikipedia/en/c/c0/Coyote_vs._Acme_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "resident-evil-2026":
+    "https://upload.wikimedia.org/wikipedia/en/3/3c/Resident_Evil_2026_film_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "as-ovelhas-detetives":
+    "https://upload.wikimedia.org/wikipedia/en/8/8f/The_Sheep_Detectives_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "todo-mundo-em-panico-2026":
+    "https://upload.wikimedia.org/wikipedia/en/7/74/Scary_Movie_%282026_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "um-cabra-bom-de-bola":
+    "https://upload.wikimedia.org/wikipedia/en/e/e5/GOAT_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "enfeiticadas-bem-vindos-a-hexe":
+    "https://upload.wikimedia.org/wikipedia/en/7/72/Hexed_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "da-magia-a-seducao-feitico-de-amor":
+    "https://upload.wikimedia.org/wikipedia/en/4/47/Practical_Magic_2_%28film_poster%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "maldicao-da-mumia":
+    "https://upload.wikimedia.org/wikipedia/en/d/dc/Lee_Cronin%27s_The_Mummy.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "a-ilha-esquecida":
+    "https://upload.wikimedia.org/wikipedia/en/6/65/Forgotten_Island_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "o-bosque-selvagem":
+    "https://upload.wikimedia.org/wikipedia/en/a/aa/Wildwood_2026_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "outra-mamae":
+    "https://upload.wikimedia.org/wikipedia/en/d/d2/Other_Mommy_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "justica-artificial":
+    "https://upload.wikimedia.org/wikipedia/en/4/43/Mercy_2026_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "entrando-numa-grande-fria":
+    "https://upload.wikimedia.org/wikipedia/en/3/33/Focker_In-Law_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "street-fighter-2026":
+    "https://upload.wikimedia.org/wikipedia/en/d/d4/Street_Fighter_2026_film_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  hytale:
+    "https://upload.wikimedia.org/wikipedia/en/b/ba/Hytale_logo.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "resident-evil-requiem":
+    "https://upload.wikimedia.org/wikipedia/en/1/15/Resident_Evil_Requiem_Cover_Art.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  pragmata:
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Pragmata_cover.jpg/500px-Pragmata_cover.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "007-first-light":
+    "https://upload.wikimedia.org/wikipedia/en/2/2b/007_First_Light_%282026%29_cover.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "call-of-duty-modern-warfare-4":
+    "https://upload.wikimedia.org/wikipedia/en/0/05/Call_of_Duty_Modern_Warfare_4_cover_art.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "crimson-desert":
+    "https://upload.wikimedia.org/wikipedia/en/7/73/Crimson_Desert_Steam_Cover.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "forza-horizon-6":
+    "https://upload.wikimedia.org/wikipedia/en/d/dd/Forza_Horizon_6_key_art.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "marvel-s-wolverine":
+    "https://upload.wikimedia.org/wikipedia/en/3/3d/Marvel%27s_Wolverine_cover_art.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "tomodachi-life-living-the-dream":
+    "https://upload.wikimedia.org/wikipedia/en/d/d7/Tomodachi_Life_-_Living_The_Dream.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "assassin-s-creed-black-flag-resynced":
+    "https://upload.wikimedia.org/wikipedia/en/6/65/Assassin%27s_Creed_Black_Flag_Resynced_cover.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "the-legend-of-zelda-ocarina-of-time-2026":
+    "https://upload.wikimedia.org/wikipedia/en/7/7a/OcarinaofTime2026.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "pokemon-pokopia":
+    "https://upload.wikimedia.org/wikipedia/en/6/6a/Pok%C3%A9mon_Pokopia_box_art.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  reanimal:
+    "https://upload.wikimedia.org/wikipedia/en/9/9c/Reanimal_cover_art.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "ace-combat-8-wings-of-theve":
+    "https://upload.wikimedia.org/wikipedia/en/b/bd/Ace_Combat_8_cover_art.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "the-blood-of-dawnwalker":
+    "https://upload.wikimedia.org/wikipedia/en/8/8c/The_Blood_of_Dawnwalker_cover_art.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "onimusha-way-of-the-sword":
+    "https://upload.wikimedia.org/wikipedia/en/6/6a/Onimusha_Way_of_the_Sword.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "nioh-3":
+    "https://upload.wikimedia.org/wikipedia/en/d/db/Nioh_3_cover_art_2026.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "subnautica-2":
+    "https://upload.wikimedia.org/wikipedia/en/8/89/Subnautica_2_cover_art.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "lego-batman-legacy-of-the-dark-knight":
+    "https://upload.wikimedia.org/wikipedia/en/8/83/Lego_Batman_Legacy_of_the_Dark_Knight_cover_art.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "ea-sports-fc-27":
+    "https://upload.wikimedia.org/wikipedia/en/4/48/FC_27_Cover.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "silent-hill-townfall":
+    "https://upload.wikimedia.org/wikipedia/en/3/3e/Silent_Hill_Townfall_cover_art.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "control-resonant":
+    "https://upload.wikimedia.org/wikipedia/en/a/a1/Control_Resonant_cover_art.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "marathon-2026":
+    "https://upload.wikimedia.org/wikipedia/en/d/d0/Marathon_2026_box_art.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "gears-of-war-e-day":
+    "https://upload.wikimedia.org/wikipedia/en/9/9e/Gears_of_War_E-Day_cover_art.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "god-of-war-sons-of-sparta":
+    "https://upload.wikimedia.org/wikipedia/en/f/fd/God_of_War_Sons_of_Sparta.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "harry-potter": "https://static.tvmaze.com/uploads/images/medium_portrait/648/1621498.jpg",
+  "o-cavaleiro-dos-sete-reinos":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/657/1644733.jpg",
+  "blade-runner-2099": "https://static.tvmaze.com/uploads/images/medium_portrait/653/1634189.jpg",
+  magnum: "https://static.tvmaze.com/uploads/images/medium_portrait/613/1532943.jpg",
+  visionquest: "https://static.tvmaze.com/uploads/images/medium_portrait/636/1592334.jpg",
+  lanterns: "https://static.tvmaze.com/uploads/images/medium_portrait/637/1592971.jpg",
+  "spider-noir": "https://static.tvmaze.com/uploads/images/medium_portrait/626/1566111.jpg",
+  "avatar-os-sete-refugios":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/645/1613483.jpg",
+  "o-segredo-de-widow-s-bay":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/623/1559488.jpg",
+  "off-campus-amores-improvaveis":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/624/1562439.jpg",
+  "a-leste-do-eden": "https://static.tvmaze.com/uploads/images/medium_portrait/643/1609556.jpg",
+  "stranger-things-historias-de-85":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/622/1556313.jpg",
+  "stuart-nao-consegue-salvar-o-universo":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/633/1584491.jpg",
+  "crystal-lake": "https://static.tvmaze.com/uploads/images/medium_portrait/643/1609653.jpg",
+  "jovem-sherlock": "https://static.tvmaze.com/uploads/images/medium_portrait/616/1540834.jpg",
+  "os-testamentos": "https://static.tvmaze.com/uploads/images/medium_portrait/616/1541825.jpg",
+  "the-beauty": "https://static.tvmaze.com/uploads/images/medium_portrait/608/1520444.jpg",
+  "star-wars-maul-lorde-das-sombras":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/610/1525084.jpg",
+  "margo-esta-em-apuros":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/621/1554071.jpg",
+  "cabo-do-medo": "https://static.tvmaze.com/uploads/images/medium_portrait/627/1568824.jpg",
+  "a-imperatriz-se-casou-novamente":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/641/1604516.jpg",
+  "scarpetta-medica-legista":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/615/1539895.jpg",
+  "apenas-um-show-as-fitas-perdidas":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/624/1561781.jpg",
+  "sterling-point": "https://static.tvmaze.com/uploads/images/medium_portrait/635/1588784.jpg",
+  "love-story": "https://static.tvmaze.com/uploads/images/medium_portrait/612/1532112.jpg",
+  "algo-horrivel-vai-acontecer":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/619/1548691.jpg",
+  "star-detective-pretty-cure":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/644/1610662.jpg",
+  rooster: "https://static.tvmaze.com/uploads/images/medium_portrait/616/1540316.jpg",
+  "among-us": "https://static.tvmaze.com/uploads/images/medium_portrait/628/1570411.jpg",
+  "o-roubo": "https://static.tvmaze.com/uploads/images/medium_portrait/609/1524351.jpg",
+  "emergencia-radioativa":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/618/1545920.jpg",
+  "dragon-ball-super-beerus":
+    "https://static.tvmaze.com/uploads/images/medium_portrait/639/1599787.jpg",
+  "o-submarino-do-jim": "https://static.tvmaze.com/uploads/images/medium_portrait/629/1572861.jpg",
+  "treasure-island": "https://static.tvmaze.com/uploads/images/medium_portrait/645/1613973.jpg",
 };

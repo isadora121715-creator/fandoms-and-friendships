@@ -13,10 +13,11 @@ import {
   Mail,
   MessagesSquare,
 } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { meQuery, SEED_MIN_TITLES, titlesQuery } from "@/lib/db";
-import { seedCatalog } from "@/lib/catalog.functions";
+import { seedCatalog, seedReleases } from "@/lib/catalog.functions";
+import { RELEASE_DATES } from "@/lib/releases";
 import { Avatar } from "./bits";
 import { inboxQuery } from "./Safety";
 import { Footer } from "./Footer";
@@ -42,23 +43,36 @@ export function Logo() {
   );
 }
 
-/** Imports the spreadsheet catalog into the database the first time a signed-in user opens the app. */
-function useEnsureCatalog() {
+/** Runs an import at most once per visit, then reloads the catalog. */
+function useImportOnce(needed: boolean, key: string, run: () => Promise<unknown>) {
   const qc = useQueryClient();
-  const { data: titles } = useQuery(titlesQuery);
-  const missing = !!titles && titles.length < SEED_MIN_TITLES;
   useEffect(() => {
-    if (!missing) return;
+    if (!needed) return;
     try {
-      if (sessionStorage.getItem("lorebox_seeded")) return;
-      sessionStorage.setItem("lorebox_seeded", "1");
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
     } catch {
       /* storage unavailable: try anyway, the import is idempotent */
     }
-    seedCatalog()
+    run()
       .then(() => qc.invalidateQueries({ queryKey: ["titles"] }))
       .catch((e) => console.warn("Catalog import failed", e));
-  }, [missing, qc]);
+  }, [needed, key, run, qc]);
+}
+
+const importCatalog = () => seedCatalog();
+const importReleases = () => seedReleases();
+
+/** Imports the spreadsheet catalog, then this year's releases, when they aren't there yet. */
+function useEnsureCatalog() {
+  const { data: titles } = useQuery(titlesQuery);
+  const empty = !!titles && titles.length < SEED_MIN_TITLES;
+  const outdated = useMemo(() => {
+    const ids = new Set(titles?.map((t) => t.id));
+    return Object.keys(RELEASE_DATES).some((id) => !ids.has(id));
+  }, [titles]);
+  useImportOnce(empty, "lorebox_seeded", importCatalog);
+  useImportOnce(!!titles && !empty && outdated, "lorebox_releases", importReleases);
 }
 
 export function Shell({ children }: { children: ReactNode }) {

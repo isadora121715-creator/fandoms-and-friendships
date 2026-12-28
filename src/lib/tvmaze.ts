@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { titleShow } from "./catalog.functions";
+import { TITLE_IMAGES } from "./catalog-images";
+import type { Title } from "./db";
 import { findShow } from "./lookup";
+import { NEW_SEASONS, RELEASE_YEAR, type Seasons } from "./releases";
 
 /** Seasons, episodes and characters of a series come from TVMaze (public API, CORS-enabled). */
 export type Episode = {
@@ -83,4 +87,35 @@ export function useCast(showId: number | null | undefined) {
     staleTime: 60 * 60_000,
     queryFn: () => get<CastMember[]>(`/shows/${showId}/cast`),
   });
+}
+
+type Season = { number: number; premiereDate: string | null };
+
+/**
+ * Seasons that started this year. Series people added later aren't in NEW_SEASONS, so they are
+ * asked on TVMaze (one at a time: it limits requests per visitor).
+ */
+export function useNewSeasons(titles: Title[] | undefined): Seasons {
+  const added = (titles ?? []).filter(
+    (t) => t.kind === "serie" && !(t.id in TITLE_IMAGES) && !(t.id in NEW_SEASONS),
+  );
+  const { data } = useQuery({
+    queryKey: ["new-seasons", added.map((t) => t.id).join()],
+    enabled: added.length > 0,
+    staleTime: Infinity,
+    placeholderData: (before: Seasons | undefined) => before,
+    queryFn: async () => {
+      const found: Seasons = {};
+      for (const t of added.slice(-15)) {
+        const showId = cached(t.id) ?? (await findShow(t).catch(() => null))?.id;
+        if (!showId) continue;
+        remember(t.id, showId);
+        const seasons = await get<Season[]>(`/shows/${showId}/seasons`).catch(() => []);
+        const last = seasons.filter((s) => s.premiereDate?.startsWith(String(RELEASE_YEAR))).at(-1);
+        if (last) found[t.id] = { season: last.number, date: last.premiereDate! };
+      }
+      return found;
+    },
+  });
+  return useMemo(() => ({ ...NEW_SEASONS, ...data }), [data]);
 }
