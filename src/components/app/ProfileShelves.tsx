@@ -1,4 +1,5 @@
 import { kindPlural, type Kind, type LibEntry, type Title } from "@/lib/db";
+import { inProgress, isWish, type ShelfId } from "@/lib/universe";
 import { ResultShelf, Shelf, type CaseNote } from "./Locadora";
 
 /** Profile library dressed as the rental store: the person's own shelves. */
@@ -24,22 +25,38 @@ export function entryNote(l: LibEntry): CaseNote {
 const notesOf = (entries: Entry[]) =>
   Object.fromEntries(entries.map((l) => [l.titles.id, entryNote(l)]));
 
-/** One shelf of favorites for each kind that has any. */
-export function FavoriteShelves({ lib }: { lib: LibEntry[] }) {
+const FAVORITES: ShelfId[] = ["fav-filme", "fav-serie", "fav-jogo"];
+const isEntry = (l: LibEntry): l is Entry => !!l.titles;
+
+/** The shelves above the tabs: favorites of each kind and the extra ones the person turned on. */
+export function FavoriteShelves({
+  lib,
+  show = FAVORITES,
+}: {
+  lib: LibEntry[];
+  show?: readonly ShelfId[];
+}) {
   const favorites = lib.filter((l) => l.favorite);
-  return KINDS.map((kind) => {
-    const entries = ofKind(favorites, kind);
-    if (entries.length === 0) return null;
-    return (
+  const shelves: { id: ShelfId; name: string; entries: Entry[] }[] = [
+    ...KINDS.map((kind) => ({
+      id: `fav-${kind}` as const,
+      name: `${kindPlural[kind]} favorit${kind === "serie" ? "as" : "os"}`,
+      entries: ofKind(favorites, kind),
+    })),
+    { id: "andamento", name: "Em andamento", entries: lib.filter(inProgress).filter(isEntry) },
+    { id: "desejos", name: "Quero ver e jogar", entries: lib.filter(isWish).filter(isEntry) },
+  ];
+  return shelves
+    .filter((s) => show.includes(s.id) && s.entries.length > 0)
+    .map((s) => (
       <Shelf
-        key={kind}
-        name={`${kindPlural[kind]} favorit${kind === "serie" ? "as" : "os"}`}
-        titles={entries.map((l) => l.titles)}
-        total={entries.length}
-        notes={notesOf(entries)}
+        key={s.id}
+        name={s.name}
+        titles={s.entries.map((l) => l.titles)}
+        total={s.entries.length}
+        notes={notesOf(s.entries)}
       />
-    );
-  });
+    ));
 }
 
 /** Everything of one kind in the library, on as many shelves as it needs. */

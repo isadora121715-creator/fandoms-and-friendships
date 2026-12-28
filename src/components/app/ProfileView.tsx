@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Camera, Lock, Pencil, ShieldCheck, X } from "lucide-react";
+import { Camera, Lock, Palette, Pencil, Share2, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -11,6 +11,7 @@ import {
   savedPostsQuery,
   userPostsQuery,
   type Kind,
+  type LibEntry,
   type Profile,
 } from "@/lib/db";
 import { Avatar } from "./bits";
@@ -21,9 +22,20 @@ import { ProfileMedals, useProfileMedals } from "./Medals";
 import { ProfileLists, useListsSupport } from "./Lists";
 import { ProfileTierLists, useTierSupport } from "./TierLists";
 import { BlockedNotice, PersonActions, useProfileAccess } from "./Safety";
+import { GeekCard } from "./GeekCard";
+import {
+  BannerArt,
+  ProfileActivities,
+  ProfileStats,
+  UniverseOverview,
+  useUniverse,
+} from "./Universe";
+import { UniverseEditor, type Draft } from "./UniverseEditor";
+import { chosenMedals, DEFAULT_STYLE, inProgress } from "@/lib/universe";
 import { FollowButton, FollowLists, FollowsYou, type FollowTab } from "./Follow";
 
-type Tab = Kind | "medalhas" | "tier" | "listas" | "posts" | "salvos";
+type Tab =
+  Kind | "medalhas" | "estatisticas" | "atividades" | "tier" | "listas" | "posts" | "salvos";
 const tabs: { k: Tab; l: string; own?: boolean }[] = [
   { k: "jogo", l: "Jogos" },
   { k: "serie", l: "Séries" },
@@ -32,8 +44,12 @@ const tabs: { k: Tab; l: string; own?: boolean }[] = [
   { k: "tier", l: "Tier lists" },
   { k: "listas", l: "Listas" },
   { k: "posts", l: "Publicações" },
+  { k: "estatisticas", l: "Estatísticas" },
+  { k: "atividades", l: "Atividades" },
   { k: "salvos", l: "Salvos", own: true },
 ];
+
+const NO_ENTRIES: LibEntry[] = [];
 
 export function ProfileView({ username, me }: { username: string; me: Profile }) {
   const qc = useQueryClient();
@@ -45,12 +61,19 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   const [editing, setEditing] = useState(false);
   const [pickingAvatar, setPickingAvatar] = useState(false);
   const isMe = p?.id === me.id;
+  const { data: universe } = useUniverse(p?.id ?? "");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [card, setCard] = useState(false);
   const { data: saved } = useQuery({
     ...savedPostsQuery(me.id),
     enabled: isMe && tab === "salvos",
   });
   const [lists, setLists] = useState<FollowTab | null>(null);
-  useEffect(() => setLists(null), [username]);
+  useEffect(() => {
+    setLists(null);
+    setDraft(null);
+    setCard(false);
+  }, [username]);
   const hasLists = useListsSupport(p?.id ?? "");
   const medals = useProfileMedals(p?.id ?? "");
   const hasTiers = useTierSupport(p?.id ?? "");
@@ -60,87 +83,162 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   if (!p) return <p className="py-20 text-center text-muted-foreground">Perfil não encontrado.</p>;
   if (access?.blockedByMe) return <BlockedNotice p={p} />;
 
+  // While customizing, the page shows the choices before they are saved.
+  const style = draft?.style ?? universe?.style ?? DEFAULT_STYLE;
+  const photo = draft?.photo ?? universe?.photo ?? null;
+  const shelfTheme = style.shelfTheme ?? style.theme;
+  const owned = chosenMedals(medals, style.medals);
+  const visibleTabs = tabs.filter(
+    (t) =>
+      !access?.hidden &&
+      (!t.own || isMe) &&
+      ((t.k !== "jogo" && t.k !== "serie" && t.k !== "filme") || style.shelves.includes(t.k)) &&
+      (t.k !== "listas" || hasLists) &&
+      (t.k !== "medalhas" || medals.length > 0) &&
+      (t.k !== "tier" || hasTiers) &&
+      (t.k !== "atividades" || isMe || !style.hideActivity),
+  );
+  const current = visibleTabs.some((t) => t.k === tab) ? tab : (visibleTabs[0]?.k ?? "posts");
+  const pill =
+    "flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-sm hover:border-primary";
+
   return (
     <div>
-      <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-        {isMe ? (
-          <button
-            type="button"
-            onClick={() => setPickingAvatar(!pickingAvatar)}
-            className="group relative rounded-full"
-            aria-label="Trocar foto do perfil"
-            title="Trocar foto do perfil"
-          >
-            <Avatar name={p.display_name} hue={p.avatar_hue} size={96} src={p.avatar_url} />
-            <span className="absolute bottom-0 right-0 grid h-8 w-8 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow transition group-hover:scale-110">
-              <Camera className="h-4 w-4" />
-            </span>
-          </button>
-        ) : (
-          <Avatar name={p.display_name} hue={p.avatar_hue} size={96} src={p.avatar_url} />
-        )}
-        <div className="flex-1">
-          <h1 className="text-3xl font-extrabold">
-            {p.display_name}{" "}
-            <span className="text-base font-normal text-muted-foreground">@{p.username}</span>
-          </h1>
-          <div className="mt-1">
-            <FollowsYou meId={me.id} userId={p.id} />
-          </div>
-          {p.bio && <p className="mt-1 text-muted-foreground">{p.bio}</p>}
-          <div className="mt-2 flex flex-wrap gap-2">
-            {p.genres.map((g) => (
-              <span key={g} className="rounded-full bg-accent px-3 py-0.5 text-xs">
-                {g}
+      <div data-geek={style.theme}>
+        <div className="relative h-52 overflow-hidden rounded-2xl bg-muted sm:h-72">
+          {universe && <BannerArt style={style} photo={photo} lib={lib ?? []} />}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+          <div className="absolute inset-x-4 bottom-4 flex items-end gap-3 sm:inset-x-6 sm:gap-4">
+            {isMe ? (
+              <button
+                type="button"
+                onClick={() => setPickingAvatar(!pickingAvatar)}
+                className="group relative shrink-0 rounded-full"
+                aria-label="Trocar foto do perfil"
+                title="Trocar foto do perfil"
+              >
+                <Avatar name={p.display_name} hue={p.avatar_hue} size={88} src={p.avatar_url} />
+                <span className="absolute bottom-0 right-0 grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground shadow">
+                  <Camera className="h-4 w-4" />
+                </span>
+              </button>
+            ) : (
+              <span className="shrink-0">
+                <Avatar name={p.display_name} hue={p.avatar_hue} size={88} src={p.avatar_url} />
               </span>
-            ))}
+            )}
+            <div className="min-w-0 pb-1 text-white">
+              <h1 className="line-clamp-2 text-2xl font-extrabold leading-tight sm:text-3xl">
+                {p.display_name}
+              </h1>
+              <p className="truncate text-white/80">@{p.username}</p>
+            </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-center text-sm">
-          <div>
-            <b className="block text-xl">{lib?.length ?? 0}</b>títulos
+
+        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <FollowsYou meId={me.id} userId={p.id} />
+            {p.bio && <p className="max-w-prose text-muted-foreground">{p.bio}</p>}
+            <div className="mt-2 flex flex-wrap gap-2">
+              {p.genres.map((g) => (
+                <span key={g} className="rounded-full bg-accent px-3 py-0.5 text-xs">
+                  {g}
+                </span>
+              ))}
+            </div>
           </div>
-          {(
-            [
-              ["seguidores", data.followerIds.length],
-              ["seguindo", data.following],
-            ] as const
-          ).map(([k, n]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setLists(lists === k ? null : k)}
-              className={`rounded-lg px-1 hover:text-primary ${lists === k ? "text-primary" : ""}`}
-            >
-              <b className="block text-xl">{n}</b>
-              {k}
-            </button>
-          ))}
           {isMe ? (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2 sm:max-w-xs sm:justify-end">
+              {universe?.supported && (
+                <button
+                  type="button"
+                  aria-expanded={!!draft}
+                  onClick={() => setDraft(draft ? null : { style: universe.style, photo: null })}
+                  className={pill}
+                >
+                  <Palette className="h-3.5 w-3.5" />
+                  Personalizar
+                </button>
+              )}
               <button
-                onClick={() => setEditing(!editing)}
-                className="flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs"
+                type="button"
+                aria-expanded={card}
+                onClick={() => setCard(!card)}
+                className={pill}
               >
-                <Pencil className="h-3 w-3" />
+                <Share2 className="h-3.5 w-3.5" />
+                Cartão geek
+              </button>
+              <button type="button" onClick={() => setEditing(!editing)} className={pill}>
+                <Pencil className="h-3.5 w-3.5" />
                 Editar
               </button>
-              <Link
-                to="/privacidade"
-                className="flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs"
-              >
-                <ShieldCheck className="h-3 w-3" />
+              <Link to="/privacidade" className={pill}>
+                <ShieldCheck className="h-3.5 w-3.5" />
                 Privacidade
               </Link>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <FollowButton meId={me.id} p={p} />
               <PersonActions p={p} />
             </div>
           )}
         </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-y-4 border-b border-border pb-5 text-center text-sm sm:grid-cols-4">
+          <div>
+            <b className="geek-number block text-2xl">{lib?.length ?? 0}</b>
+            {lib?.length === 1 ? "Título" : "Títulos"}
+          </div>
+          {(
+            [
+              [
+                "seguidores",
+                data.followerIds.length,
+                data.followerIds.length === 1 ? "Seguidor" : "Seguidores",
+              ],
+              ["seguindo", data.following, "Seguindo"],
+            ] as const
+          ).map(([k, n, label]) => (
+            <button
+              key={k}
+              type="button"
+              aria-expanded={lists === k}
+              onClick={() => setLists(lists === k ? null : k)}
+              className={`hover:underline ${lists === k ? "underline" : ""}`}
+            >
+              <b className="block text-2xl">{n}</b>
+              {label}
+            </button>
+          ))}
+          <div>
+            <b className="block text-2xl">{(lib ?? []).filter(inProgress).length}</b>
+            Em andamento
+          </div>
+        </div>
       </div>
+      {draft && isMe && (
+        <UniverseEditor
+          userId={p.id}
+          draft={draft}
+          savedPhoto={universe?.photo ?? null}
+          onChange={setDraft}
+          onClose={() => setDraft(null)}
+          lib={lib ?? []}
+          medals={owned}
+        />
+      )}
+      {card && isMe && (
+        <GeekCard
+          p={p}
+          lib={lib ?? NO_ENTRIES}
+          style={style}
+          photo={photo}
+          onClose={() => setCard(false)}
+        />
+      )}
       {lists && (
         <FollowLists userId={p.id} meId={me.id} tab={lists} onClose={() => setLists(null)} />
       )}
@@ -174,35 +272,45 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
           pessoa escolheu.
         </p>
       )}
-      {!access?.hidden && <FavoriteShelves lib={lib ?? []} />}
+      {!access?.hidden && (
+        <>
+          <UniverseOverview
+            style={style}
+            lib={lib ?? []}
+            medals={owned.shown}
+            isMe={isMe}
+            name={p.display_name}
+          />
+          <div data-geek={shelfTheme}>
+            <FavoriteShelves lib={lib ?? []} show={style.shelves} />
+          </div>
+        </>
+      )}
 
       <div className="mt-8 flex gap-1 overflow-x-auto border-b border-border">
-        {tabs
-          .filter(
-            (t) =>
-              !access?.hidden &&
-              (!t.own || isMe) &&
-              (t.k !== "listas" || hasLists) &&
-              (t.k !== "medalhas" || medals.length > 0) &&
-              (t.k !== "tier" || hasTiers),
-          )
-          .map((t) => (
-            <button
-              key={t.k}
-              onClick={() => setTab(t.k)}
-              className={`shrink-0 border-b-2 px-4 py-2 text-sm ${tab === t.k ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}
-            >
-              {t.l}
-            </button>
-          ))}
+        {visibleTabs.map((t) => (
+          <button
+            key={t.k}
+            onClick={() => setTab(t.k)}
+            className={`shrink-0 border-b-2 px-4 py-2 text-sm ${current === t.k ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}
+          >
+            {t.l}
+          </button>
+        ))}
       </div>
-      {access?.hidden ? null : tab === "medalhas" ? (
+      {access?.hidden ? null : current === "medalhas" ? (
         <ProfileMedals months={medals} />
-      ) : tab === "tier" ? (
+      ) : current === "tier" ? (
         <ProfileTierLists userId={p.id} isMe={isMe} />
-      ) : tab === "listas" ? (
+      ) : current === "listas" ? (
         <ProfileLists userId={p.id} isMe={isMe} />
-      ) : tab === "salvos" ? (
+      ) : current === "estatisticas" ? (
+        <div data-geek={style.theme}>
+          <ProfileStats lib={lib ?? []} />
+        </div>
+      ) : current === "atividades" ? (
+        <ProfileActivities userId={p.id} lib={lib ?? []} posts={posts ?? []} />
+      ) : current === "salvos" ? (
         <div className="mt-4 max-w-2xl space-y-3">
           {saved?.length === 0 && (
             <p className="text-sm text-muted-foreground">
@@ -214,7 +322,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
             <PostCard key={x.id} p={x} meId={me.id} />
           ))}
         </div>
-      ) : tab === "posts" ? (
+      ) : current === "posts" ? (
         <div className="mt-4 max-w-2xl space-y-3">
           {posts?.length === 0 && (
             <p className="text-sm text-muted-foreground">Nenhuma publicação ainda.</p>
@@ -224,7 +332,9 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
           ))}
         </div>
       ) : (
-        <LibraryShelf lib={lib ?? []} kind={tab} />
+        <div data-geek={shelfTheme}>
+          <LibraryShelf lib={lib ?? []} kind={current} />
+        </div>
       )}
     </div>
   );

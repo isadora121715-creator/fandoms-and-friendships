@@ -64,7 +64,7 @@ const toList = ({ profiles, titles, ...l }: Row): TierList => ({
 const uuid = z.string().uuid();
 /** Pictures only come from the services the character search uses. */
 const IMAGE_HOSTS = ["static.tvmaze.com", "upload.wikimedia.org", "commons.wikimedia.org"];
-const image = z
+export const image = z
   .string()
   .max(600)
   .refine((u) => {

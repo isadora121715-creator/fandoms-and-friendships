@@ -8,11 +8,11 @@ import { blockedWith, openDb } from "./people-db";
  * long-lived signed link stored in profiles.avatar_url, so everyone can see the picture while
  * the bucket itself stays private (only its owner can list or change the folder).
  */
-const BUCKET = "avatars";
-const TEN_YEARS = 60 * 60 * 24 * 365 * 10;
+export const BUCKET = "avatars";
+export const TEN_YEARS = 60 * 60 * 24 * 365 * 10;
 const MAX_BYTES = 2 * 1024 * 1024;
 
-function decodeDataUrl(dataUrl: string) {
+export function decodeDataUrl(dataUrl: string) {
   const m = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
   if (!m) throw new Error("Formato de imagem não suportado.");
   const bin = atob(m[2]!);
@@ -22,7 +22,7 @@ function decodeDataUrl(dataUrl: string) {
   return { type: m[1]!, bytes };
 }
 
-async function ensureBucket() {
+export async function ensureBucket() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin.storage.getBucket(BUCKET);
   if (data) return supabaseAdmin;
