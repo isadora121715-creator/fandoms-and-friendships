@@ -78,13 +78,6 @@ function genresFrom(text: string) {
     .slice(0, 3);
 }
 
-function kindOf(description: string): Kind | null {
-  if (KIND_RE.jogo.test(description)) return "jogo";
-  if (KIND_RE.serie.test(description)) return "serie";
-  if (KIND_RE.filme.test(description)) return "filme";
-  return null;
-}
-
 export type WebResult = { pageTitle: string; name: string; description: string; kind: Kind };
 
 async function wikiSearch(query: string, limit = 10) {
@@ -380,27 +373,8 @@ export const searchWeb = createServerFn({ method: "POST" })
     z.object({ q: z.string().trim().min(2).max(100), kind: kindSchema.optional() }).parse(d),
   )
   .handler(async ({ data }): Promise<WebResult[]> => {
-    const query = data.kind ? `${data.q} ${HINT[data.kind]}` : data.q;
-    const pages = await wikiSearch(query, 12);
-    const qSlug = slugify(data.q);
-    const out: WebResult[] = [];
-    for (const p of pages) {
-      // Pages without a description are kept only when the title is exactly what was searched.
-      const exact = !p.description && slugify(cleanName(p.title)) === qSlug;
-      const kind = data.kind
-        ? KIND_RE[data.kind].test(p.description) || exact
-          ? data.kind
-          : null
-        : kindOf(p.description);
-      if (kind)
-        out.push({
-          pageTitle: p.title,
-          name: cleanName(p.title),
-          description: p.description,
-          kind,
-        });
-    }
-    return out.slice(0, 8);
+    const { searchTitlesOnWeb } = await import("./lookup");
+    return searchTitlesOnWeb(data.q, data.kind);
   });
 
 /** Adds a Wikipedia page to the catalog (or returns the existing title) and returns its id. */

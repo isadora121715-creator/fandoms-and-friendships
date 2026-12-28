@@ -34,14 +34,16 @@ export function matchByName(titles: Title[], q: string, kind?: Kind) {
  */
 export function useNewTitles(q: string, kind?: Kind, enabled = true) {
   const typed = q.trim().slice(0, 100);
-  const dq = useDebounced(typed, 350);
+  const dq = useDebounced(typed, 450);
   const { data: catalog } = useQuery({ ...titlesQuery, enabled });
   const on = enabled && typed.length >= 2;
   const { data, isFetching, isError } = useQuery({
     queryKey: ["web-search", kind ?? "all", dq],
     enabled: on && dq.length >= 2,
     staleTime: 10 * 60_000,
-    retry: false,
+    // Wikipedia may refuse for a few seconds when it gets many requests.
+    retry: 2,
+    retryDelay: (n) => 2000 * (n + 1),
     queryFn: () =>
       searchTitlesOnWeb(dq, kind).catch(() =>
         searchWeb({ data: kind ? { q: dq, kind } : { q: dq } }),

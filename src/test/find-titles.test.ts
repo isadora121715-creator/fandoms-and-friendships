@@ -25,6 +25,26 @@ describe("busca de títulos pelo nome", () => {
       "Wednesday",
     ]);
   });
+  it("acha The Flash ao digitar só Flash, e separa os que têm o mesmo nome", () => {
+    const box = (title: string, t: string, description?: string) => ({
+      title,
+      description,
+      templates: [t],
+    });
+    const r = rankPages("Flash", [
+      box("The Flash (série de TV de 2014)", "Info/Televisão", "Flash (no Brasil)"),
+      box("Flash Gordon (telessérie)", "Info/Televisão"),
+      box("The Flash (filme)", "Info/Filme", "filme de 2023"),
+      p("Flash (DC Comics)", "nome compartilhado por diversos super-heróis"),
+      p("Memória flash"),
+    ]);
+    expect(r.map((x) => [x.name, x.kind])).toEqual([
+      ["The Flash", "serie"],
+      ["The Flash", "filme"],
+      ["Flash Gordon", "serie"],
+    ]);
+    expect(r[0]!.description).toContain("2014");
+  });
   it("não confunde empresas nem filmes baseados em jogos", () => {
     const pages = [
       p("Dark Souls", "série de videojogos"),

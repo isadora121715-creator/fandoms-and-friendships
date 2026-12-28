@@ -36,7 +36,11 @@ const HINT = {
 } as const;
 
 async function json<R>(url: string): Promise<R> {
-  const res = await fetch(url);
+  // Browsers identify themselves; on the server Wikipedia asks for a User-Agent.
+  const res = await fetch(
+    url,
+    typeof window === "undefined" ? { headers: { "User-Agent": "LoreboxCatalog/1.0" } } : {},
+  );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as R;
 }
@@ -48,6 +52,7 @@ type WikiPage = {
   pageprops?: { disambiguation?: string; wikibase_item?: string };
   thumbnail?: { source: string };
   langlinks?: { title: string }[];
+  templates?: { title: string }[];
 };
 
 async function wiki(host: "pt" | "en", params: Record<string, string>) {
@@ -350,6 +355,15 @@ type FoundPage = {
   index?: number | undefined;
   /** Other name this page was found under ("Round 6" for "Squid Game"). */
   alias?: string | undefined;
+  /** Infobox templates of the page: the surest sign of what it is about. */
+  templates?: string[] | undefined;
+};
+
+/** Infoboxes the Portuguese Wikipedia uses for each kind. */
+const INFOBOX: Record<Kind, string[]> = {
+  serie: ["Info/Televisão", "Info/Animangá/Anime"],
+  filme: ["Info/Filme"],
+  jogo: ["Info/Jogo eletrônico", "Info/Jogo"],
 };
 
 const NOT_A_TITLE =
@@ -357,6 +371,11 @@ const NOT_A_TITLE =
 
 /** Game, series or film, from whichever is said first ("filme baseado no jogo" is a film). */
 function kindOfPage(p: FoundPage): Kind | null {
+  if (/temporada|epis[óo]dio/i.test(p.title)) return null;
+  const boxed = (["serie", "filme", "jogo"] as const).find((k) =>
+    INFOBOX[k].some((t) => p.templates?.includes(t)),
+  );
+  if (boxed) return boxed;
   for (const text of [p.description, p.title.match(/\(([^)]*)\)\s*$/)?.[1]]) {
     if (!text) continue;
     const found = (["jogo", "serie", "filme"] as const)
@@ -370,13 +389,15 @@ function kindOfPage(p: FoundPage): Kind | null {
   return null;
 }
 
+/** 0 = same name, 1 = starts like it, 2 = has it, 9 = another name. "Flash" equals "The Flash". */
+function nameScore(q: string, name: string) {
+  const bare = (x: string) => slugify(x).replace(/^(the|an?|os?|as?|la|el|los|las)-(?=.)/, "");
+  const [want, n] = [bare(q), bare(name)];
+  return n === want ? 0 : n.startsWith(want) ? 1 : `-${n}`.includes(`-${want}`) ? 2 : 9;
+}
+
 /** Best matches first. Pages with another name only count when nothing has the typed one. */
 export function rankPages(q: string, pages: FoundPage[], kind?: Kind): FoundTitle[] {
-  const want = slugify(q);
-  const score = (name: string) => {
-    const n = slugify(name);
-    return n === want ? 0 : n.startsWith(want) ? 1 : `-${n}`.includes(`-${want}`) ? 2 : 9;
-  };
   const seen = new Set<string>();
   const all = pages
     .flatMap((p, i) => {
@@ -384,16 +405,24 @@ export function rankPages(q: string, pages: FoundPage[], kind?: Kind): FoundTitl
       if (!k || (kind && k !== kind) || seen.has(p.title)) return [];
       seen.add(p.title);
       const name = cleanName(p.title);
-      const s = Math.min(score(name), p.alias ? score(p.alias) : 9);
-      return [{ s, i, t: { pageTitle: p.title, name, description: p.description ?? "", kind: k } }];
+      const s = Math.min(nameScore(q, name), p.alias ? nameScore(q, p.alias) : 9);
+      const about = p.title.match(/\(([^)]*)\)\s*$/)?.[1] ?? "";
+      // "The Office (Reino Unido)": what tells same-named titles apart must stay visible.
+      const description = !p.description
+        ? about
+        : /\d/.test(about) && !p.description.includes(about.match(/\d+/)![0])
+          ? `${about} · ${p.description}`
+          : p.description;
+      return [{ s, i, t: { pageTitle: p.title, name, description, kind: k } }];
     })
     .sort((a, b) => a.s - b.s || a.i - b.i);
   const named = all.filter((x) => x.s < 9);
-  return (named.length ? named.slice(0, 6) : all.slice(0, 3)).map((x) => x.t);
+  return (named.length ? named.slice(0, 8) : all.slice(0, 3)).map((x) => x.t);
 }
 
 /** Looks a game, series or film up by (part of) its name on the Portuguese Wikipedia. */
 export async function searchTitlesOnWeb(q: string, kind?: Kind): Promise<FoundTitle[]> {
+  const boxes = kind ? INFOBOX[kind] : Object.values(INFOBOX).flat();
   const find = async (params: Record<string, string>): Promise<FoundPage[]> => {
     const u = new URL("https://pt.wikipedia.org/w/api.php");
     Object.entries({
@@ -402,8 +431,10 @@ export async function searchTitlesOnWeb(q: string, kind?: Kind): Promise<FoundTi
       formatversion: "2",
       origin: "*",
       redirects: "1",
-      prop: "description|pageprops",
+      prop: "description|pageprops|templates",
       ppprop: "disambiguation",
+      tltemplates: boxes.map((b) => `Predefinição:${b}`).join("|"),
+      tllimit: "500",
       ...params,
     }).forEach(([k, v]) => u.searchParams.set(k, v));
     const { query } = await json<{
@@ -415,22 +446,30 @@ export async function searchTitlesOnWeb(q: string, kind?: Kind): Promise<FoundTi
       .map((p) => ({
         title: p.title,
         description: p.description,
+        templates: p.templates?.map((t) => t.title.replace(/^Predefinição:/, "")),
         alias: query?.redirects?.find((r) => r.to === p.title)?.from,
       }));
   };
-  // Names that start like the typed text (works while typing) plus the ordinary search.
-  const [starts, text] = await Promise.allSettled([
-    find({ generator: "prefixsearch", gpssearch: q, gpslimit: "15" }),
+  // Only pages with a series, film or game infobox: a plain search for "Flash" is buried under
+  // the superhero, Adobe Flash and flash memory.
+  const words = q.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const [text] = await Promise.allSettled([
     find({
       generator: "search",
-      gsrsearch: kind ? `${q} ${HINT.pt[kind]}` : q,
-      gsrlimit: "10",
+      gsrsearch: `${words} hastemplate:"${boxes.join("|")}"`,
+      gsrlimit: "20",
     }),
   ]);
-  if (starts.status === "rejected" && text.status === "rejected") throw starts.reason;
-  return rankPages(
-    q,
-    [starts, text].flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
-    kind,
+  const pages = text.status === "fulfilled" ? text.value : [];
+  if (rankPages(q, pages, kind).some((t) => nameScore(q, t.name) < 9))
+    return rankPages(q, pages, kind);
+  // Half-typed names ("stranger thi") and Portuguese names that redirect ("Round 6"). Asked
+  // only when needed, because Wikipedia limits how many requests a visitor makes.
+  const starts = await find({ generator: "prefixsearch", gpssearch: q, gpslimit: "15" }).catch(
+    (e: unknown) => {
+      if (!pages.length) throw e;
+      return [];
+    },
   );
+  return rankPages(q, [...starts, ...pages], kind);
 }
