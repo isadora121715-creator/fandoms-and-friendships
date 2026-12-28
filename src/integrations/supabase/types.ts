@@ -662,6 +662,98 @@ export type Database = {
           },
         ]
       }
+      tier_list_comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          tier_list_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          tier_list_id: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          tier_list_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tier_list_comments_tier_list_id_fkey"
+            columns: ["tier_list_id"]
+            isOneToOne: false
+            referencedRelation: "tier_lists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tier_list_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tier_lists: {
+        Row: {
+          created_at: string
+          format: string
+          id: string
+          kind: string
+          name: string
+          rows: NonNullable<Json>
+          title_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          format: string
+          id?: string
+          kind: string
+          name: string
+          rows: NonNullable<Json>
+          title_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          format?: string
+          id?: string
+          kind?: string
+          name?: string
+          rows?: NonNullable<Json>
+          title_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tier_lists_title_id_fkey"
+            columns: ["title_id"]
+            isOneToOne: false
+            referencedRelation: "titles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tier_lists_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       titles: {
         Row: {
           genres: string[]

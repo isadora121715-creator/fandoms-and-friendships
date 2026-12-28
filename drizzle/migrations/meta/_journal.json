@@ -78,6 +78,13 @@
       "when": 1798388161602,
       "tag": "0010_create_server_only_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798416054878,
+      "tag": "0011_tier_lists",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,5 @@
-import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, RefreshControl, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Poster } from "@/components/app/Poster";
 import { SegmentedControl } from "@/components/native";
@@ -10,8 +8,9 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { ZoomLink } from "@/components/ui/ZoomLink";
 import { listTitles, type ListTitlesOutput } from "@/lib/api.gen";
-import { type Kind, kindOptions } from "@/lib/catalog";
+import { fonts, type Kind, kindOptions } from "@/lib/catalog";
 import { useColumns } from "@/lib/layout";
+import { useTabScreenPadding } from "@/lib/tab-screen";
 import { space, useThemeColors } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
 
@@ -28,7 +27,7 @@ function useDebounced<T>(value: T, ms: number): T {
 
 export default function CatalogScreen() {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
+  const padding = useTabScreenPadding();
   const [kind, setKind] = useState<Kind>("serie");
   const [text, setText] = useState("");
   const q = useDebounced(text.trim(), 250);
@@ -67,15 +66,6 @@ export default function CatalogScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          title: "Catálogo",
-          headerLargeTitleEnabled: true,
-          headerShadowVisible: false,
-          headerStyle: Platform.OS === "web" ? { backgroundColor: colors.background } : undefined,
-        }}
-      />
       <FlatList<Title>
         key={columns}
         data={titles ?? []}
@@ -87,8 +77,7 @@ export default function CatalogScreen() {
         columnWrapperStyle={columns > 1 ? { gap: space.item } : undefined}
         contentContainerStyle={{
           paddingHorizontal: space.margin,
-          paddingTop: space.stack,
-          paddingBottom: insets.bottom + space.group,
+          ...padding,
           rowGap: space.inset,
         }}
         refreshControl={
@@ -96,6 +85,13 @@ export default function CatalogScreen() {
         }
         ListHeaderComponent={
           <View className="gap-item pb-stack">
+            <Text
+              accessibilityRole="header"
+              style={{ fontFamily: fonts.heavy, fontSize: 34, lineHeight: 40, letterSpacing: -0.5 }}
+              className="text-foreground"
+            >
+              Catálogo
+            </Text>
             <Input
               value={text}
               onChangeText={setText}

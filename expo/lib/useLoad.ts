@@ -26,5 +26,10 @@ export function useLoad<T>(key: string, load: () => Promise<T>) {
   }, [key, attempt]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
-  return { ...state, reload };
+  /** Changes the answer on screen at once, for a tap whose result the server confirms afterwards. */
+  const setData = useCallback(
+    (change: (data: T) => T) => setState((s) => (s.data === undefined ? s : { ...s, data: change(s.data) })),
+    [],
+  );
+  return { ...state, reload, setData };
 }

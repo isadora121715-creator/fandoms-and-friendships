@@ -8,3 +8,4 @@
 - [ ] App de celular: feed, biblioteca (status e nota), perfil, grupos, denunciar/bloquear, excluir conta e política de privacidade
 - [ ] App de celular: ícone próprio (ainda é o provisório)
 - [x] Banco: lists e list_items com acesso exclusivo de service_role; tipos atualizados
+- [x] Banco: aplicar docs/banco/3-tier-lists.sql como migração, sem alterações; tipos atualizados
