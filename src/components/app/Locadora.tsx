@@ -21,8 +21,11 @@ const AISLES: { k: Kind | "all"; l: string }[] = [
   { k: "filme", l: "Filmes" },
 ];
 
+/** Text on a rental box: over the bottom of the cover, and in place of kind and year on its tag. */
+export type CaseNote = { badge?: string | null; caption?: string | null };
+
 /** A title as a rental box (tape for films, box set for series, game case) with its shelf tag. */
-function RentalCase({ t, badge }: { t: Title; badge?: string | null }) {
+function RentalCase({ t, badge, caption }: { t: Title } & CaseNote) {
   const kind = t.kind as Kind;
   return (
     <Link
@@ -64,8 +67,7 @@ function RentalCase({ t, badge }: { t: Title; badge?: string | null }) {
             {t.name}
           </p>
           <p className="truncate text-[11px] leading-tight opacity-75">
-            {kindLabel[kind]}
-            {t.year > 0 ? ` · ${t.year}` : ""}
+            {caption ?? `${kindLabel[kind]}${t.year > 0 ? ` · ${t.year}` : ""}`}
           </p>
         </div>
       </div>
@@ -86,6 +88,7 @@ export function Shelf({
   action,
   genre,
   seasons,
+  notes,
 }: {
   name: string;
   titles: Title[];
@@ -94,6 +97,8 @@ export function Shelf({
   action?: ReactNode;
   genre?: string | null;
   seasons?: Seasons;
+  /** By title id. */
+  notes?: Record<string, CaseNote>;
 }) {
   const row = useRef<HTMLUListElement>(null);
   const slide = (dir: 1 | -1) =>
@@ -125,7 +130,11 @@ export function Shelf({
       <ul ref={row} className="shelf shelf-row no-scrollbar flex overflow-x-auto px-2 pt-5">
         {titles.map((t) => (
           <li key={t.id} className="relative -mt-5 w-32 shrink-0 pt-5 sm:w-40">
-            <RentalCase t={t} badge={genre === RELEASES_SHELF ? seasonBadge(t, seasons) : null} />
+            <RentalCase
+              t={t}
+              badge={genre === RELEASES_SHELF ? seasonBadge(t, seasons) : null}
+              {...notes?.[t.id]}
+            />
             {genre && <EditGenre title={t} genre={genre} />}
           </li>
         ))}
@@ -339,6 +348,7 @@ export function ResultShelf({
   action,
   genre,
   seasons,
+  notes,
 }: {
   name: string;
   titles: Title[];
@@ -346,6 +356,8 @@ export function ResultShelf({
   action?: ReactNode;
   genre?: string | null;
   seasons?: Seasons;
+  /** By title id. */
+  notes?: Record<string, CaseNote>;
 }) {
   return (
     <section className="mt-8">
@@ -366,7 +378,11 @@ export function ResultShelf({
       <ul className="shelf shelf-grid grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6">
         {titles.map((t) => (
           <li key={t.id} className="relative pt-5">
-            <RentalCase t={t} badge={genre === RELEASES_SHELF ? seasonBadge(t, seasons) : null} />
+            <RentalCase
+              t={t}
+              badge={genre === RELEASES_SHELF ? seasonBadge(t, seasons) : null}
+              {...notes?.[t.id]}
+            />
             {genre && <EditGenre title={t} genre={genre} />}
           </li>
         ))}

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Camera, Heart, Lock, Pencil, ShieldCheck, X } from "lucide-react";
+import { Camera, Lock, Pencil, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -13,9 +13,10 @@ import {
   type Kind,
   type Profile,
 } from "@/lib/db";
-import { Avatar, Poster, Stars } from "./bits";
+import { Avatar } from "./bits";
 import { PostCard } from "./PostCard";
 import { AvatarPicker } from "./AvatarPicker";
+import { FavoriteShelves, LibraryShelf } from "./ProfileShelves";
 import { ProfileMedals, useProfileMedals } from "./Medals";
 import { ProfileLists, useListsSupport } from "./Lists";
 import { ProfileTierLists, useTierSupport } from "./TierLists";
@@ -58,7 +59,6 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   if (isLoading) return <p className="text-muted-foreground">Carregando…</p>;
   if (!p) return <p className="py-20 text-center text-muted-foreground">Perfil não encontrado.</p>;
   if (access?.blockedByMe) return <BlockedNotice p={p} />;
-  const favs = (lib ?? []).filter((l) => l.favorite && l.titles);
 
   return (
     <div>
@@ -174,19 +174,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
           pessoa escolheu.
         </p>
       )}
-      {favs.length > 0 && (
-        <>
-          <h2 className="mt-8 flex items-center gap-2 font-bold">
-            <Heart className="h-4 w-4 text-primary" />
-            Favoritos
-          </h2>
-          <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
-            {favs.map((l) => (
-              <Poster key={l.id} t={l.titles!} />
-            ))}
-          </div>
-        </>
-      )}
+      {!access?.hidden && <FavoriteShelves lib={lib ?? []} />}
 
       <div className="mt-8 flex gap-1 overflow-x-auto border-b border-border">
         {tabs
@@ -236,40 +224,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
           ))}
         </div>
       ) : (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {(lib ?? []).filter((l) => l.titles?.kind === tab).length === 0 && (
-            <p className="text-sm text-muted-foreground">Nada nesta coleção ainda.</p>
-          )}
-          {(lib ?? [])
-            .filter((l) => l.titles?.kind === tab)
-            .map((l) => {
-              const t = l.titles!;
-              const extra =
-                l.platform ??
-                (l.season ? `T${l.season}${l.episode ? ` · E${l.episode}` : ""}` : null);
-              return (
-                <div key={l.id} className="flex gap-3 rounded-xl border border-border bg-card p-3">
-                  <Poster t={t} showName={false} className="w-14 shrink-0" />
-                  <div className="text-sm">
-                    <b>{t.name}</b>
-                    <p className="mt-1">
-                      {l.status && (
-                        <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-primary">
-                          {l.status}
-                        </span>
-                      )}{" "}
-                      {extra && <span className="text-xs text-muted-foreground">· {extra}</span>}
-                    </p>
-                    {l.rating != null && (
-                      <div className="mt-1">
-                        <Stars value={Number(l.rating)} size={12} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-        </div>
+        <LibraryShelf lib={lib ?? []} kind={tab} />
       )}
     </div>
   );
