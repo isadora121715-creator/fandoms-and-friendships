@@ -1,0 +1,66 @@
+type Kind = "jogo" | "serie" | "filme";
+
+/**
+ * Words that give a genre away in Wikipedia and Wikidata texts, most specific first. The third
+ * item limits a word to one kind ("plataforma" in a series is a streaming service).
+ */
+const WORDS: [string, RegExp, Kind?][] = [
+  ["Super-heróis", /super[- ]?her[óo]/i],
+  ["Anime", /\banimes?\b/i],
+  ["Animação", /anima[çc][ãa]o|animad[ao]|animated/i],
+  ["Terror", /terror|horror/i],
+  ["Ficção científica", /ficção científica|science fiction/i],
+  ["Pós-apocalíptico", /p[óo]s-apocal[íi]ptic|post-apocalyptic/i],
+  ["Fantasia", /fantasia|fantasy/i],
+  ["Sobrenatural", /sobrenatural|supernatural/i],
+  ["RPG", /\bRPG\b|role-playing|interpretação de papéis/i, "jogo"],
+  ["Roguelike", /rogue-?li[kt]e/i, "jogo"],
+  ["Metroidvania", /metroidvania/i, "jogo"],
+  ["Tiro", /tiro em (primeira|terceira)|\bshooter\b|jogos? eletrônicos? de tiro/i, "jogo"],
+  ["Corrida", /corrida|racing/i, "jogo"],
+  ["Estratégia", /estratégia|strategy/i, "jogo"],
+  ["Simulação", /simula/i, "jogo"],
+  ["Plataforma", /plataforma/i, "jogo"],
+  ["Sobrevivência", /sobrevivência|survival/i, "jogo"],
+  ["Crime", /policial|policiais|criminal|criminais|\bcrimes?\b/i],
+  ["Suspense", /suspense|thriller/i],
+  ["Mistério", /mistério|mystery/i],
+  ["Espionagem", /espionagem|\bspy\b/i],
+  ["Faroeste", /faroeste|\bwestern\b/i],
+  ["Esportes", /esporte|esportiv|futebol/i],
+  ["Musical", /\bmusica(l|is)\b/i],
+  ["Documentário", /documentári/i],
+  ["Biografia", /biográfic|cinebiografi/i],
+  ["Médico", /(drama|série)s? médic|medical/i],
+  ["Jurídico", /jurídic|legal drama/i],
+  ["Juvenil", /juvenil|juvenis|adolescente|\bteen\b/i],
+  ["Romance", /romântic|romance(?! (de|do|da|homônimo|gráfico|policial|literário)\b)/i],
+  ["Ação", /(?<!\p{L})ação(?!\p{L})|\baction\b/iu],
+  ["Aventura", /aventura|adventure/i],
+  ["Comédia", /comédia|humor|comedy|sitcom/i],
+  ["Histórico", /(drama|filme|ficção|série|séries)s? (de época|históric)/i],
+  ["Drama", /(?<!\p{L})dramas?(?!\p{L})|dramátic/iu],
+];
+
+/** Genres a title may be filed under (also the ones only the original catalog uses). */
+export const SHELF_GENRES = [
+  ...WORDS.map(([g]) => g),
+  "Co-op",
+  "Gestão",
+  "Festa",
+  "Relaxante",
+  "Exploração",
+  "Investigação",
+  "Humor ácido",
+  "Social",
+  "Sátira",
+  "Psicológico",
+  "Distopia",
+  "Fantasia sombria",
+];
+
+export function genresFrom(text: string, kind: Kind, max = 6): string[] {
+  return WORDS.filter(([, re, only]) => (!only || only === kind) && re.test(text))
+    .map(([g]) => g)
+    .slice(0, max);
+}

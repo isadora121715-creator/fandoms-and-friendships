@@ -4,6 +4,7 @@ import { titlesQuery, kindPlural, type Kind } from "@/lib/db";
 import { buildShelves, matchTitles } from "@/lib/shelves";
 import { Shell } from "./Shell";
 import { ClerkTip, ResultShelf, Shelf, StoreButton, StoreFront, useClerk } from "./Locadora";
+import { AddToGenre, useSortedShelves } from "./GenreShelf";
 import { WebSearch } from "./WebSearch";
 
 const INTRO: Record<Kind, string> = {
@@ -24,6 +25,7 @@ export function KindCatalog({ kind }: { kind: Kind }) {
   const [genre, setGenre] = useState<string | null>(null);
   const [extra, setExtra] = useState<string | null>(null);
 
+  useSortedShelves(titles);
   const ofKind = useMemo(() => (titles ?? []).filter((t) => t.kind === kind), [titles, kind]);
   const genres = useMemo(() => {
     const count = new Map<string, number>();
@@ -100,13 +102,19 @@ export function KindCatalog({ kind }: { kind: Kind }) {
             name={s.name}
             titles={s.titles}
             total={s.total}
-            {...(s.genre ? { onOpen: () => setGenre(s.genre) } : {})}
+            {...(s.genre
+              ? {
+                  onOpen: () => setGenre(s.genre),
+                  action: <AddToGenre genre={s.genre} kind={kind} />,
+                }
+              : {})}
           />
         ))}
       {!browsing && found.length > 0 && (
         <ResultShelf
           name={genre ?? extra ?? "Resultados"}
           titles={found}
+          action={genre && <AddToGenre genre={genre} kind={kind} />}
           onBack={() => {
             setQ("");
             setGenre(null);

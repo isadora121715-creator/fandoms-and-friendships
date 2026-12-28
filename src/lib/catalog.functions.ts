@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { genresFrom } from "./genres";
 
 /**
  * Catalog server functions. Writes go through the service-role client because the
@@ -20,33 +21,6 @@ const KIND_RE: Record<Kind, RegExp> = {
   filme: /\bfilme|longa-metragem|curta-metragem/i,
 };
 const HINT: Record<Kind, string> = { jogo: "jogo eletrônico", serie: "série", filme: "filme" };
-
-const GENRE_WORDS: [RegExp, string][] = [
-  [/terror|horror/i, "Terror"],
-  [/comédia|humor/i, "Comédia"],
-  [/ficção científica/i, "Ficção científica"],
-  [/anima[çc]/i, "Animação"],
-  [/\banime\b/i, "Anime"],
-  [/fantasia/i, "Fantasia"],
-  [/super-?heró/i, "Super-heróis"],
-  [/suspense|thriller/i, "Suspense"],
-  [/mistério/i, "Mistério"],
-  [/romance|romântic/i, "Romance"],
-  [/policial|criminal|crime/i, "Crime"],
-  [/\bRPG\b|role-playing|interpretação de papéis/i, "RPG"],
-  [/tiro em primeira|tiro em terceira|\bshooter\b/i, "Tiro"],
-  [/corrida/i, "Corrida"],
-  [/esporte|futebol/i, "Esportes"],
-  [/estratégia/i, "Estratégia"],
-  [/simula/i, "Simulação"],
-  [/plataforma/i, "Plataforma"],
-  [/sobrevivência/i, "Sobrevivência"],
-  [/ação/i, "Ação"],
-  [/aventura/i, "Aventura"],
-  [/drama|dramátic/i, "Drama"],
-  [/documentário/i, "Documentário"],
-  [/musical/i, "Musical"],
-];
 
 const slugify = (s: string) =>
   s
@@ -70,12 +44,6 @@ function yearFrom(...texts: (string | undefined)[]) {
     if (m) return Number(m[1]);
   }
   return 0;
-}
-
-function genresFrom(text: string) {
-  return GENRE_WORDS.filter(([re]) => re.test(text))
-    .map(([, g]) => g)
-    .slice(0, 3);
 }
 
 export type WebResult = { pageTitle: string; name: string; description: string; kind: Kind };
@@ -401,6 +369,9 @@ export const importTitle = createServerFn({ method: "POST" })
     const year = yearFrom(s.description, s.extract.split(". ")[0]);
     // Look the cover up right away so the new title shows its image as soon as it opens.
     const coverPromise = attempt(() => findCover({ name, kind: data.kind, year }));
+    const genresPromise = attempt(async () =>
+      (await import("./lookup")).genresOfPage(s.title, data.kind),
+    );
     const base = slugify(name) || "titulo";
     const candidates = [
       base,
@@ -411,12 +382,15 @@ export const importTitle = createServerFn({ method: "POST" })
     const taken = await supabaseAdmin.from("titles").select("id").in("id", candidates);
     const id = candidates.find((c) => !(taken.data ?? []).some((t) => t.id === c))!;
 
+    const genres = await genresPromise;
     const { error } = await supabaseAdmin.from("titles").insert({
       id,
       kind: data.kind,
       name,
       year,
-      genres: genresFrom(`${s.description}. ${s.extract.split(". ")[0]}`),
+      genres: genres?.length
+        ? genres
+        : genresFrom(`${s.description}. ${s.extract.split(". ")[0]}`, data.kind),
       synopsis: trimSynopsis(s.extract),
       info: s.description ? s.description[0]!.toUpperCase() + s.description.slice(1) : "",
       hue: hueFor(id),
@@ -464,7 +438,8 @@ export const enrichTitle = createServerFn({ method: "POST" })
       const y = yearFrom(s.description, s.extract.split(". ")[0]);
       if (y) patch.year = y;
     }
-    if (s && t.genres.length === 0) patch.genres = genresFrom(`${s.description}. ${s.extract}`);
+    if (s && t.genres.length === 0)
+      patch.genres = genresFrom(`${s.description}. ${s.extract}`, kind);
     // Read-only: the shared catalog is never changed on behalf of a visitor.
     return { patch };
   });

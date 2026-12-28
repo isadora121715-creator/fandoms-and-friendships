@@ -3,6 +3,8 @@
  * cross-origin requests). Doing them here instead of on the server avoids the rate limits these
  * services apply to shared cloud servers, which made episodes, characters and cast fail.
  */
+import { genresFrom } from "./genres";
+
 export type Kind = "jogo" | "serie" | "filme";
 type T = { name: string; kind: Kind; year: number };
 
@@ -472,4 +474,59 @@ export async function searchTitlesOnWeb(q: string, kind?: Kind): Promise<FoundTi
     },
   );
   return rankPages(q, [...starts, ...pages], kind);
+}
+
+// ---- genres ------------------------------------------------------------------------------
+
+/**
+ * Genres of a Wikipedia page, from its opening sentence, its categories and Wikidata. One of
+ * them alone often misses the obvious: Arrow's page never says "super-heróis" up front.
+ */
+export async function genresOfPage(pageTitle: string, kind: Kind): Promise<string[]> {
+  const [page] = (await wiki("pt", {
+    action: "query",
+    titles: pageTitle,
+    redirects: "1",
+    prop: "description|pageprops|categories|extracts",
+    ppprop: "wikibase_item",
+    clshow: "!hidden",
+    cllimit: "200",
+    exintro: "1",
+    explaintext: "1",
+  })) as (WikiPage & { categories?: { title: string }[]; extract?: string })[];
+  if (!page) return [];
+  // "Séries de televisão de aventura…" says the genre; awards and channels don't.
+  const categories = (page.categories ?? [])
+    .map((c) => c.title.replace(/^Categoria:/, ""))
+    .filter((c) => /^(teless|s|miniss)éries .*\bde |^filmes de |^jogos eletrônicos de /i.test(c));
+  const labels = async () => {
+    const qid = page.pageprops?.wikibase_item;
+    if (!qid) return [];
+    const ids = claimIds(
+      (await wikidata({ action: "wbgetentities", ids: qid, props: "claims" }))[qid],
+      "P136",
+    );
+    if (!ids.length) return [];
+    const ents = await wikidata({
+      action: "wbgetentities",
+      ids: ids.slice(0, 20).join("|"),
+      props: "labels",
+      languages: "pt-br|pt|en",
+    });
+    return Object.values(ents).flatMap((e) => Object.values(e.labels ?? {}).map((l) => l.value));
+  };
+  const text = [
+    page.description ?? "",
+    (page.extract ?? "").split(". ")[0]!,
+    ...categories,
+    ...(await labels().catch(() => [])),
+  ].join(". ");
+  return genresFrom(text, kind);
+}
+
+/** Genres of a title already in the catalog. */
+export async function genresOfTitle(t: T): Promise<string[]> {
+  const found = (await searchTitlesOnWeb(t.name, t.kind)).filter((r) => same(r.name, t.name));
+  const page = found.find((r) => t.year && r.description.includes(String(t.year))) ?? found[0];
+  return page ? genresOfPage(page.pageTitle, t.kind) : [];
 }

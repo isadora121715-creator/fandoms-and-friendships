@@ -8,6 +8,7 @@ import { kindLabel, titlesQuery, type Kind, type Profile, type Title } from "@/l
 import { buildShelves, matchTitles } from "@/lib/shelves";
 import { cn } from "@/lib/utils";
 import { Avatar, CoverArt, CoverImage } from "./bits";
+import { AddToGenre, useSortedShelves } from "./GenreShelf";
 import { ListCard } from "./Lists";
 import { WebSearch } from "./WebSearch";
 
@@ -75,11 +76,13 @@ export function Shelf({
   titles,
   total,
   onOpen,
+  action,
 }: {
   name: string;
   titles: Title[];
   total: number;
   onOpen?: () => void;
+  action?: ReactNode;
 }) {
   const row = useRef<HTMLUListElement>(null);
   const slide = (dir: 1 | -1) =>
@@ -91,8 +94,12 @@ export function Shelf({
       <div className="flex items-end justify-between gap-3 px-3">
         <AisleSign>{name}</AisleSign>
         <div className="flex items-center gap-2 pb-1.5">
+          {action}
           {onOpen && total > titles.length && (
-            <button onClick={onOpen} className="text-sm font-semibold hover:underline">
+            <button
+              onClick={onOpen}
+              className="whitespace-nowrap text-sm font-semibold hover:underline"
+            >
               Ver os {total}
             </button>
           )}
@@ -255,16 +262,19 @@ export function ResultShelf({
   name,
   titles,
   onBack,
+  action,
 }: {
   name: string;
   titles: Title[];
   onBack?: () => void;
+  action?: ReactNode;
 }) {
   return (
     <section className="mt-8">
       <div className="flex items-end justify-between gap-3 px-3">
         <AisleSign>{name}</AisleSign>
         <div className="flex items-center gap-3 pb-1.5 text-sm">
+          {action}
           <span className="text-muted-foreground">
             {titles.length} {titles.length === 1 ? "título" : "títulos"}
           </span>
@@ -312,7 +322,9 @@ export function Locadora() {
   const [k, setK] = useState<Kind | "all">("all");
   const [genre, setGenre] = useState<string | null>(null);
   const { data: titles, isLoading, isError } = useQuery(titlesQuery);
+  useSortedShelves(titles);
   const ql = q.trim().toLowerCase();
+  const plus = (g: string) => <AddToGenre genre={g} kind={k === "all" ? undefined : k} />;
   const { data: people } = useQuery({
     queryKey: ["people", ql],
     enabled: ql.length >= 2,
@@ -402,7 +414,7 @@ export function Locadora() {
             name={s.name}
             titles={s.titles}
             total={s.total}
-            {...(s.genre ? { onOpen: () => setGenre(s.genre) } : {})}
+            {...(s.genre ? { onOpen: () => setGenre(s.genre), action: plus(s.genre) } : {})}
           />
         ))}
 
@@ -410,7 +422,7 @@ export function Locadora() {
         <ResultShelf
           name={genre ?? "Resultados"}
           titles={found}
-          {...(genre ? { onBack: () => setGenre(null) } : {})}
+          {...(genre ? { onBack: () => setGenre(null), action: plus(genre) } : {})}
         />
       )}
       {!browsing && titles && found.length === 0 && (

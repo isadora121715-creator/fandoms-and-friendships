@@ -175,11 +175,13 @@ function ListView({ list, isMine }: { list: UserList; isMine: boolean }) {
       )}
 
       {isMine && (
-        <TitleAdder
-          inList={list.titles.map((t) => t.id)}
-          busy={item.isPending}
-          onAdd={(titleId) => item.mutate({ titleId, on: true })}
-        />
+        <div className="mt-6">
+          <TitleAdder
+            inList={list.titles.map((t) => t.id)}
+            busy={item.isPending}
+            onAdd={(titleId) => item.mutate({ titleId, on: true })}
+          />
+        </div>
       )}
 
       {list.titles.length === 0 ? (
