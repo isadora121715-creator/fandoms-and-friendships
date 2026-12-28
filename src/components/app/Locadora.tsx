@@ -134,17 +134,36 @@ export function Shelf({
   );
 }
 
-/** The clerk picks a random title from the ones in view. */
+/** The clerk asks for a genre (null = any) and picks a random title of it from the ones in view. */
 export function useClerk(pool: Title[]) {
-  const [tip, setTip] = useState<Title | null>(null);
+  const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  const [tipId, setTipId] = useState<string | null>(null);
+  const genres = useMemo(() => {
+    const count = new Map<string, number>();
+    pool.forEach((t) => t.genres.forEach((g) => count.set(g, (count.get(g) ?? 0) + 1)));
+    return [...count].sort((a, b) => b[1] - a[1]).map(([g]) => g);
+  }, [pool]);
+  const of = (genre: string | null) => pool.filter((t) => !genre || t.genres.includes(genre));
+  const tip = pool.find((t) => t.id === tipId) ?? null;
   return {
+    open,
+    genres,
     tip,
+    /** The genre asked for; undefined until the person chooses. */
+    chosen: tip ? chosen : undefined,
     canAsk: pool.length > 0,
-    ask: () => {
-      const others = pool.filter((t) => t.id !== tip?.id);
-      setTip(others[Math.floor(Math.random() * others.length)] ?? tip);
+    hasMore: chosen !== undefined && of(chosen).length > 1,
+    toggle: () => setOpen(!open),
+    ask: (genre: string | null) => {
+      const others = of(genre).filter((t) => t.id !== tipId);
+      setChosen(genre);
+      setTipId(others[Math.floor(Math.random() * others.length)]?.id ?? tipId);
     },
-    dismiss: () => setTip(null),
+    dismiss: () => {
+      setOpen(false);
+      setTipId(null);
+    },
   };
 }
 type Clerk = ReturnType<typeof useClerk>;
@@ -222,11 +241,12 @@ export function StoreFront({
             {children}
           </div>
           <button
-            onClick={clerk.ask}
+            onClick={clerk.toggle}
             disabled={!clerk.canAsk}
+            aria-expanded={clerk.open}
             className="shrink-0 self-start py-1.5 text-sm font-semibold underline underline-offset-4 disabled:opacity-60"
           >
-            {clerk.tip ? "Pedir outra dica" : "Pedir dica ao balconista"}
+            Pedir dica ao balconista
           </button>
         </div>
       </div>
@@ -234,37 +254,79 @@ export function StoreFront({
   );
 }
 
+/** The counter: choose a genre, or all of them, and get a tip. */
 export function ClerkTip({ clerk }: { clerk: Clerk }) {
-  const { tip } = clerk;
-  if (!tip) return null;
+  const { tip, chosen } = clerk;
+  if (!clerk.open || !clerk.canAsk) return null;
   return (
     <section
-      aria-live="polite"
-      className="mt-4 flex gap-4 rounded-xl border border-border bg-card p-4"
+      aria-label="Dica do balconista"
+      className="mt-4 rounded-xl border border-border bg-card p-4"
     >
-      <div className="relative aspect-[2/3] w-20 shrink-0 self-start overflow-hidden rounded-sm">
-        <CoverArt id={tip.id} kind={tip.kind as Kind} hue={tip.hue} />
-        <CoverImage id={tip.id} alt="" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm text-muted-foreground">O balconista indica</p>
-        <p className="font-display text-lg font-bold leading-tight">{tip.name}</p>
-        <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{tip.synopsis}</p>
-        <Link
-          to="/titulo/$id"
-          params={{ id: tip.id }}
-          className="mt-2 inline-block text-sm font-semibold underline underline-offset-4"
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="font-bold">Que gênero você quer ver na dica?</h2>
+        <button
+          onClick={clerk.dismiss}
+          aria-label="Fechar dica"
+          className="-mt-1 grid h-8 w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground"
         >
-          Ver a caixinha
-        </Link>
+          <X className="h-4 w-4" />
+        </button>
       </div>
-      <button
-        onClick={() => clerk.dismiss()}
-        aria-label="Fechar dica"
-        className="grid h-8 w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground"
-      >
-        <X className="h-4 w-4" />
-      </button>
+      <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto sm:flex-wrap">
+        {[null, ...clerk.genres].map((g) => (
+          <button
+            key={g ?? "todos"}
+            onClick={() => clerk.ask(g)}
+            aria-pressed={chosen === g}
+            className={cn(
+              "shrink-0 rounded-md px-3 py-1.5 text-sm",
+              chosen === g
+                ? "bg-brand font-semibold text-primary-foreground"
+                : "border border-border hover:border-primary",
+            )}
+          >
+            {g ?? "Todos"}
+          </button>
+        ))}
+      </div>
+      <div aria-live="polite">
+        {tip && (
+          <div className="mt-4 flex gap-4 border-t border-border pt-4">
+            <div className="relative aspect-[2/3] w-20 shrink-0 self-start overflow-hidden rounded-sm">
+              <CoverArt id={tip.id} kind={tip.kind as Kind} hue={tip.hue} />
+              <CoverImage id={tip.id} alt="" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-muted-foreground">
+                O balconista indica{chosen ? ` em ${chosen}` : ""}
+              </p>
+              <p className="font-display text-lg font-bold leading-tight">{tip.name}</p>
+              <p className="text-xs text-muted-foreground">
+                {[kindLabel[tip.kind as Kind], ...tip.genres.slice(0, 3)].join(" · ")}
+              </p>
+              <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{tip.synopsis}</p>
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+                <Link
+                  to="/titulo/$id"
+                  params={{ id: tip.id }}
+                  className="underline underline-offset-4"
+                >
+                  Ver a caixinha
+                </Link>
+                {clerk.hasMore && (
+                  <button
+                    onClick={() => clerk.ask(chosen ?? null)}
+                    className="text-left underline underline-offset-4"
+                  >
+                    Pedir outra dica
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
