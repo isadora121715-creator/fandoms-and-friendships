@@ -22,6 +22,7 @@ import { ProfileMedals, useProfileMedals } from "./Medals";
 import { ProfileLists, useListsSupport } from "./Lists";
 import { ProfileTierLists, useTierSupport } from "./TierLists";
 import { BlockedNotice, PersonActions, useProfileAccess } from "./Safety";
+import { ActivityCard, savedActivitiesQuery } from "./ActivityCard";
 import { GeekCard } from "./GeekCard";
 import { MemberCard } from "./MemberCard";
 import {
@@ -67,6 +68,10 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   const [card, setCard] = useState(false);
   const { data: saved } = useQuery({
     ...savedPostsQuery(me.id),
+    enabled: isMe && tab === "salvos",
+  });
+  const { data: savedActs } = useQuery({
+    ...savedActivitiesQuery,
     enabled: isMe && tab === "salvos",
   });
   const [lists, setLists] = useState<FollowTab | null>(null);
@@ -314,12 +319,15 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
         <ProfileActivities userId={p.id} lib={lib ?? []} posts={posts ?? []} />
       ) : current === "salvos" ? (
         <div className="mt-4 max-w-2xl space-y-3">
-          {saved?.length === 0 && (
+          {saved?.length === 0 && savedActs?.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              Você ainda não salvou nenhuma publicação. Toque no marcador de um post para guardá-lo
-              aqui.
+              Você ainda não salvou nenhuma publicação. Toque no marcador de um post ou atividade
+              para guardar aqui.
             </p>
           )}
+          {savedActs?.map((x) => (
+            <ActivityCard key={x.id} a={x} meId={me.id} />
+          ))}
           {saved?.map((x) => (
             <PostCard key={x.id} p={x} meId={me.id} />
           ))}

@@ -1,28 +1,42 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Send } from "lucide-react";
+import { Fragment, useMemo, useState } from "react";
+import { Plus, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Shell } from "@/components/app/Shell";
 import { Avatar, Poster } from "@/components/app/bits";
+import { ActivityCard } from "@/components/app/ActivityCard";
 import { PostCard } from "@/components/app/PostCard";
 import { Composer } from "@/components/app/Composer";
 import { CompetitionCard } from "@/components/app/Competition";
 import { ContinueWatching } from "@/components/app/ContinueWatching";
 import { FollowButton, FollowsYou } from "@/components/app/Follow";
+import { TitlePicker } from "@/components/app/UniverseEditor";
+import { useUniverse } from "@/components/app/Universe";
 import { toast } from "sonner";
+import { byRelevance, type FeedActivity } from "@/lib/activity";
+import { activityFeed } from "@/lib/activity.functions";
+import { discoveries, type Discovery } from "@/lib/discoveries";
+import { MAX_FANDOMS } from "@/lib/universe";
+import { saveUniverse } from "@/lib/universe.functions";
 import {
   feedQuery,
+  followingQuery,
   GENRES,
+  kindLabel,
   kindPlural,
   libraryQuery,
   meQuery,
-  recommendFor,
+  postsForTitlesQuery,
   recsQuery,
+  slugify,
   suggestionsQuery,
   titlesQuery,
+  type FeedPost,
   type Kind,
+  type LibEntry,
   type Profile,
+  type Title,
 } from "@/lib/db";
 
 export const Route = createFileRoute("/_authenticated/feed")({
@@ -38,65 +52,207 @@ export const Route = createFileRoute("/_authenticated/feed")({
   component: Feed,
 });
 
+type Scope = "para-voce" | "seguindo" | "fandoms";
+const TABS: { k: Scope; l: string }[] = [
+  { k: "para-voce", l: "Para você" },
+  { k: "seguindo", l: "Seguindo" },
+  { k: "fandoms", l: "Fandoms" },
+];
+type Item = { at: string; userId: string; title: Title | null } & (
+  { post: FeedPost; act?: never } | { act: FeedActivity; post?: never }
+);
+/** "Para você" shows a row of discoveries after this many cards. */
+const EVERY = 4;
+
 function Feed() {
   const { data: me } = useSuspenseQuery(meQuery);
-  const [scope, setScope] = useState<"seguindo" | "todos">("todos");
+  const [scope, setScope] = useState<Scope>("para-voce");
   const [kind, setKind] = useState<Kind | "all">("all");
-  const { data: posts, isLoading } = useQuery(feedQuery(scope, me.id));
-  const shown = posts?.filter((p) => kind === "all" || p.titles?.kind === kind);
-  const { data: sugg } = useQuery(suggestionsQuery(me.id));
+  /** Fandoms tab: only one title ("t:" + id) or one community ("g:" + genre). */
+  const [only, setOnly] = useState<string | null>(null);
   const { data: titles } = useQuery(titlesQuery);
   const { data: lib } = useQuery(libraryQuery(me.id));
+  const { data: sugg } = useQuery(suggestionsQuery(me.id));
   const { data: recs } = useQuery(recsQuery(me.id));
-  const forYou = titles && lib ? recommendFor(titles, lib, me.genres).slice(0, 3) : [];
+  const { data: following } = useQuery(followingQuery(me.id));
+  const { data: universe } = useUniverse(me.id);
+  const fandoms = useMemo(() => universe?.style.fandoms ?? [], [universe]);
+
+  const posts = useQuery(feedQuery(scope === "seguindo" ? "seguindo" : "todos", me.id));
+  // Older posts about the person's fandoms, beyond the latest 50 of the site.
+  const fandomPosts = useQuery({
+    ...postsForTitlesQuery(`fandoms ${fandoms.join(" ")}`, fandoms),
+    enabled: scope === "fandoms" && fandoms.length > 0,
+  });
+  const acts = useQuery({
+    queryKey: ["feed", "activities", scope],
+    queryFn: () => activityFeed({ data: { scope } }),
+  });
+
+  const items = useMemo(() => {
+    const inFandom = (t: Title | null) =>
+      !!t &&
+      (only
+        ? only === `t:${t.id}` || t.genres.some((g) => only === `g:${g}`)
+        : fandoms.includes(t.id) || t.genres.some((g) => me.genres.includes(g)));
+    const written = new Map(
+      [...(posts.data ?? []), ...(scope === "fandoms" ? (fandomPosts.data ?? []) : [])].map((p) => [
+        p.id,
+        p,
+      ]),
+    );
+    const all: Item[] = [
+      ...[...written.values()].map((post) => ({
+        at: post.created_at,
+        userId: post.user_id,
+        title: post.titles,
+        post,
+      })),
+      ...(acts.data?.items ?? []).map((act) => ({
+        at: act.created_at,
+        userId: act.user.id,
+        title: act.title,
+        act,
+      })),
+    ];
+    const shown = all.filter(
+      (i) =>
+        (kind === "all" || i.title?.kind === kind) && (scope !== "fandoms" || inFandom(i.title)),
+    );
+    if (scope !== "para-voce") return shown.sort((a, b) => b.at.localeCompare(a.at));
+    return byRelevance(shown, {
+      following: new Set((following ?? []).map((p) => p.id)),
+      titles: new Set((lib ?? []).map((l) => l.title_id)),
+      genres: new Set(me.genres),
+    });
+  }, [
+    posts.data,
+    fandomPosts.data,
+    acts.data,
+    scope,
+    kind,
+    only,
+    fandoms,
+    me.genres,
+    following,
+    lib,
+  ]);
+
+  const rows = useMemo(
+    () =>
+      scope === "para-voce" && titles && lib
+        ? discoveries(
+            kind === "all" ? titles : titles.filter((t) => t.kind === kind),
+            lib,
+            me.genres,
+          )
+        : [],
+    [scope, titles, lib, kind, me.genres],
+  );
+  const loading = posts.isLoading || acts.isLoading;
+  const card = (i: Item) =>
+    i.post ? (
+      <PostCard key={i.post.id} p={i.post} meId={me.id} />
+    ) : (
+      <ActivityCard key={i.act.id} a={i.act} meId={me.id} />
+    );
+  const people = sugg && sugg.length > 0 && (
+    <section className="rounded-xl border border-border bg-card p-4">
+      <h3 className="font-bold">Quem seguir</h3>
+      {sugg.map((u) => (
+        <FollowRow key={u.id} u={u} meId={me.id} />
+      ))}
+    </section>
+  );
+
   return (
     <Shell>
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-        <div className="space-y-4">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 space-y-4">
           {me.genres.length === 0 && <Welcome me={me} libCount={lib?.length ?? 0} />}
-          <ContinueWatching userId={me.id} />
-          <CompetitionCard meId={me.id} />
-          <Composer me={me} />
-          <div className="flex gap-2">
-            {(["todos", "seguindo"] as const).map((s) => (
+          <div role="tablist" aria-label="Feed" className="flex border-b border-border">
+            {TABS.map((t) => (
               <button
-                key={s}
-                onClick={() => setScope(s)}
-                className={`rounded-full px-4 py-1.5 text-sm capitalize ${scope === s ? "bg-brand font-semibold text-primary-foreground" : "border border-border text-muted-foreground"}`}
+                key={t.k}
+                role="tab"
+                aria-selected={scope === t.k}
+                onClick={() => setScope(t.k)}
+                className={`flex-1 whitespace-nowrap border-b-2 px-3 py-2.5 sm:flex-none sm:px-6 ${scope === t.k ? "border-primary font-bold" : "border-transparent text-muted-foreground hover:text-foreground"}`}
               >
-                {s === "todos" ? "Todos" : "Seguindo"}
+                {t.l}
               </button>
             ))}
-            <span className="mx-1 w-px self-stretch bg-border" />
+          </div>
+
+          {scope === "para-voce" && (
+            <>
+              <ContinueWatching userId={me.id} />
+              <CompetitionCard meId={me.id} />
+            </>
+          )}
+          {scope === "fandoms" ? (
+            <FandomBar
+              me={me}
+              titles={titles ?? []}
+              lib={lib ?? []}
+              only={only}
+              setOnly={setOnly}
+            />
+          ) : (
+            <Composer me={me} />
+          )}
+
+          <div className="flex gap-1">
             {(["all", "jogo", "serie", "filme"] as const).map((k) => (
               <button
                 key={k}
+                aria-pressed={kind === k}
                 onClick={() => setKind(k)}
-                className={`rounded-full px-3 py-1.5 text-xs ${kind === k ? "bg-accent font-semibold text-foreground" : "text-muted-foreground"}`}
+                className={`rounded-full px-3 py-1.5 text-sm ${kind === k ? "bg-accent font-semibold text-foreground" : "text-muted-foreground"}`}
               >
                 {k === "all" ? "Tudo" : kindPlural[k]}
               </button>
             ))}
           </div>
-          {isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
-          {posts && posts.length > 0 && shown?.length === 0 && (
+
+          {loading && <p className="text-sm text-muted-foreground">Carregando…</p>}
+          {acts.isError && (
             <p className="text-sm text-muted-foreground">
-              Nenhuma publicação sobre {kind === "all" ? "títulos" : kindPlural[kind].toLowerCase()}{" "}
-              por aqui ainda.
+              As atividades não carregaram. Atualize a página para tentar de novo.
             </p>
           )}
-          {posts?.length === 0 && (
-            <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              Nada por aqui ainda. Publique algo ou{" "}
-              <Link to="/explorar" className="text-primary">
-                avalie um título
-              </Link>
-              .
+          {!loading && items.length === 0 && (
+            <div className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
+              {scope === "seguindo" ? (
+                <>
+                  Quem você segue ainda não fez nada por aqui.{" "}
+                  <Link to="/descobrir" className="font-semibold text-foreground underline">
+                    Encontrar pessoas
+                  </Link>
+                </>
+              ) : scope === "fandoms" ? (
+                "Ainda não há publicações nem atividades destes fandoms. Escolha outros acima ou publique sobre um deles."
+              ) : (
+                "Ainda não há novidades. Comece por estas sugestões ou marque algo na sua biblioteca."
+              )}
             </div>
           )}
-          {shown?.map((p) => (
-            <PostCard key={p.id} p={p} meId={me.id} />
-          ))}
+          {scope === "para-voce" ? (
+            <>
+              {Array.from(
+                { length: Math.max(Math.ceil(items.length / EVERY), loading ? 0 : rows.length) },
+                (_, n) => (
+                  <Fragment key={n}>
+                    {items.slice(n * EVERY, (n + 1) * EVERY).map(card)}
+                    {rows[n] && <DiscoveryRow {...rows[n]} />}
+                    {n === 0 && people && <div className="lg:hidden">{people}</div>}
+                  </Fragment>
+                ),
+              )}
+            </>
+          ) : (
+            items.map(card)
+          )}
         </div>
         <aside className="space-y-4">
           {recs && recs.length > 0 && (
@@ -119,30 +275,126 @@ function Feed() {
               ))}
             </div>
           )}
-          {sugg && sugg.length > 0 && (
-            <div className="rounded-xl border border-border bg-card p-4">
-              <h3 className="font-bold">Quem seguir</h3>
-              {sugg.map((u) => (
-                <FollowRow key={u.id} u={u} meId={me.id} />
-              ))}
-            </div>
-          )}
-          {forYou.length > 0 && (
-            <div className="rounded-xl border border-border bg-card p-4">
-              <h3 className="font-bold">Para você</h3>
-              <p className="text-xs text-muted-foreground">
-                Com base nos seus gêneros e avaliações
-              </p>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {forYou.map((t) => (
-                  <Poster key={t.id} t={t} showName={false} />
-                ))}
-              </div>
-            </div>
+          {people && (
+            <div className={scope === "para-voce" ? "hidden lg:block" : undefined}>{people}</div>
           )}
         </aside>
       </div>
     </Shell>
+  );
+}
+
+function DiscoveryRow({ name, titles }: Discovery) {
+  return (
+    <section className="rounded-xl border border-border bg-card p-4">
+      <h3 className="font-bold">{name}</h3>
+      <ul className="no-scrollbar mt-3 flex gap-3 overflow-x-auto pt-1">
+        {titles.map((t) => (
+          <li key={t.id} className="w-28 shrink-0">
+            <Poster t={t} showName={false} />
+            <p className="mt-1.5 line-clamp-2 text-sm font-semibold leading-tight">{t.name}</p>
+            <p className="text-xs text-muted-foreground">{kindLabel[t.kind as Kind]}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The titles and communities the Fandoms tab follows. */
+function FandomBar({
+  me,
+  titles,
+  lib,
+  only,
+  setOnly,
+}: {
+  me: Profile;
+  titles: Title[];
+  lib: LibEntry[];
+  only: string | null;
+  setOnly: (v: string | null) => void;
+}) {
+  const qc = useQueryClient();
+  const { data: universe } = useUniverse(me.id);
+  const [adding, setAdding] = useState(false);
+  const fandoms = universe?.style.fandoms ?? [];
+  const add = useMutation({
+    mutationFn: (id: string) =>
+      saveUniverse({
+        data: { style: { ...universe!.style, fandoms: [...fandoms, id] }, photo: null },
+      }),
+    onSuccess: async () => {
+      setAdding(false);
+      toast.success("Fandom adicionado");
+      await qc.invalidateQueries({ queryKey: ["universe", me.id] });
+      await qc.invalidateQueries({ queryKey: ["feed"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const chips = [
+    ...fandoms.flatMap((id) => {
+      const t = titles.find((x) => x.id === id);
+      return t ? [{ k: `t:${id}`, l: t.name }] : [];
+    }),
+    ...me.genres.map((g) => ({ k: `g:${g}`, l: g })),
+  ];
+  const chip = (on: boolean) =>
+    `shrink-0 rounded-full px-3 py-1.5 text-sm ${on ? "bg-brand font-semibold text-primary-foreground" : "border border-border hover:border-primary"}`;
+  const genre = only?.startsWith("g:") ? only.slice(2) : null;
+  return (
+    <section className="rounded-xl border border-border bg-card p-4">
+      <p className="text-sm text-muted-foreground">
+        {chips.length
+          ? "Novidades dos seus fandoms e das comunidades dos seus gêneros favoritos."
+          : "Escolha seus fandoms para ver aqui o que as pessoas fazem e falam sobre eles."}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {chips.length > 0 && (
+          <button aria-pressed={!only} onClick={() => setOnly(null)} className={chip(!only)}>
+            Todos
+          </button>
+        )}
+        {chips.map((c) => (
+          <button
+            key={c.k}
+            aria-pressed={only === c.k}
+            onClick={() => setOnly(only === c.k ? null : c.k)}
+            className={chip(only === c.k)}
+          >
+            {c.l}
+          </button>
+        ))}
+        {universe?.supported && fandoms.length < MAX_FANDOMS && (
+          <button
+            aria-expanded={adding}
+            onClick={() => setAdding(!adding)}
+            className="flex items-center gap-1 rounded-full border border-dashed border-border px-3 py-1.5 text-sm hover:border-primary"
+          >
+            <Plus className="h-3.5 w-3.5" /> Adicionar fandom
+          </button>
+        )}
+      </div>
+      {genre && (
+        <Link
+          to="/comunidades/$slug"
+          params={{ slug: slugify(genre) }}
+          className="mt-3 inline-block text-sm font-semibold underline underline-offset-4"
+        >
+          Abrir a comunidade {genre}
+        </Link>
+      )}
+      {adding && (
+        <div className="mt-4">
+          <TitlePicker
+            lib={lib}
+            skip={fandoms}
+            label="Buscar jogo, série ou filme"
+            onPick={(t) => !add.isPending && add.mutate(t.id)}
+          />
+        </div>
+      )}
+    </section>
   );
 }
 

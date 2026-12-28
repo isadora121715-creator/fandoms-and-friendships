@@ -40,9 +40,10 @@ const WHAT: Record<ReportKind, string> = {
   lista: "lista",
   tierlist: "tier list",
   tiercoment: "comentário",
+  ativcoment: "comentário",
 };
 
-function ReportDialog({
+export function ReportDialog({
   kind,
   id,
   open,

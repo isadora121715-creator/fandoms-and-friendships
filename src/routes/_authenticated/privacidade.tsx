@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Shell } from "@/components/app/Shell";
 import { Avatar } from "@/components/app/bits";
+import { ActivityPrivacy } from "@/components/app/ActivityPrivacy";
 import { UnblockButton } from "@/components/app/Safety";
 import type { Audience, Privacy } from "@/lib/people-db";
 import { safetyState, updatePrivacy } from "@/lib/safety.functions";
@@ -128,6 +129,7 @@ function PrivacyPage() {
             </label>
           </div>
         )}
+        <ActivityPrivacy />
         {data && (
           <section className="mt-8">
             <h2 className="font-bold">Pessoas bloqueadas</h2>

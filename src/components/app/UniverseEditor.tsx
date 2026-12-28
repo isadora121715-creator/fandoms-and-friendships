@@ -122,7 +122,7 @@ const plain = (s: string) =>
     .toLowerCase();
 
 /** Finds a catalog title by name; the ones in the person's library come first. */
-function TitlePicker({
+export function TitlePicker({
   lib,
   skip,
   label,
@@ -542,7 +542,7 @@ export function UniverseEditor({
 
         <Section title="Histórico de atividades">
           <Chip on={!style.hideActivity} onClick={() => set({ hideActivity: !style.hideActivity })}>
-            Mostrar a aba Atividades para outras pessoas
+            Mostrar minhas atividades para outras pessoas, no perfil e no feed
           </Chip>
         </Section>
       </div>

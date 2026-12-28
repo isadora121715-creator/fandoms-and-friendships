@@ -38,35 +38,46 @@ export const membership = createServerFn({ method: "POST" })
       const own = userId === context.userId;
       if (!own && (await hiddenFrom(from, context.userId)).has(userId)) return null;
       type Made = { created_at: string };
-      const [library, log, lists, tiers, posts, onPosts, onEpisodes, onTiers, results] =
-        await Promise.all([
-          rowsOf<{
-            status: string | null;
-            rating: number | null;
-            titles: { kind: Kind; genres: string[] | null } | null;
-          }>(from, "library_entries", "status, rating, titles(kind, genres)", userId, ["id"]),
-          rowsOf<{ season: number }>(from, "watch_log", "season", userId, [
-            "month",
-            "title_id",
-            "season",
-            "episode",
-          ]),
-          rowsOf<Made & { list_items: { count: number }[] }>(
-            from,
-            "lists",
-            "created_at, list_items(count)",
-            userId,
-            ["id"],
-          ),
-          rowsOf<Made>(from, "tier_lists", "created_at", userId, ["id"]),
-          rowsOf<Made & { is_review: boolean }>(from, "posts", "created_at, is_review", userId, [
-            "id",
-          ]),
-          rowsOf<Made>(from, "comments", "created_at", userId, ["id"]),
-          rowsOf<Made>(from, "episode_comments", "created_at", userId, ["id"]),
-          rowsOf<Made>(from, "tier_list_comments", "created_at", userId, ["id"]),
-          rowsOf<{ medals: Medal[] }>(from, "competition_results", "medals", userId, ["month"]),
-        ]);
+      const [
+        library,
+        log,
+        lists,
+        tiers,
+        posts,
+        onPosts,
+        onEpisodes,
+        onTiers,
+        onActivities,
+        results,
+      ] = await Promise.all([
+        rowsOf<{
+          status: string | null;
+          rating: number | null;
+          titles: { kind: Kind; genres: string[] | null } | null;
+        }>(from, "library_entries", "status, rating, titles(kind, genres)", userId, ["id"]),
+        rowsOf<{ season: number }>(from, "watch_log", "season", userId, [
+          "month",
+          "title_id",
+          "season",
+          "episode",
+        ]),
+        rowsOf<Made & { list_items: { count: number }[] }>(
+          from,
+          "lists",
+          "created_at, list_items(count)",
+          userId,
+          ["id"],
+        ),
+        rowsOf<Made>(from, "tier_lists", "created_at", userId, ["id"]),
+        rowsOf<Made & { is_review: boolean }>(from, "posts", "created_at, is_review", userId, [
+          "id",
+        ]),
+        rowsOf<Made>(from, "comments", "created_at", userId, ["id"]),
+        rowsOf<Made>(from, "episode_comments", "created_at", userId, ["id"]),
+        rowsOf<Made>(from, "tier_list_comments", "created_at", userId, ["id"]),
+        rowsOf<Made>(from, "activity_comments", "created_at", userId, ["id"]),
+        rowsOf<{ medals: Medal[] }>(from, "competition_results", "medals", userId, ["month"]),
+      ]);
       const at = (rows: Made[]) => rows.map((r) => r.created_at);
       const { xp, ...details } = membershipOf({
         library: library.flatMap(({ status, rating, titles }) =>
@@ -77,7 +88,7 @@ export const membership = createServerFn({ method: "POST" })
         tierLists: at(tiers),
         reviews: at(posts.filter((p) => p.is_review)),
         posts: at(posts.filter((p) => !p.is_review)),
-        comments: at([...onPosts, ...onEpisodes, ...onTiers]),
+        comments: at([...onPosts, ...onEpisodes, ...onTiers, ...onActivities]),
         medals: results.flatMap((r) => r.medals),
       });
       return { xp, details: own ? details : null };

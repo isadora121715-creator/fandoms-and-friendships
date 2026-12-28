@@ -27,6 +27,7 @@ const KIND: Record<Report["kind"], string> = {
   lista: "Lista",
   tierlist: "Tier list",
   tiercoment: "Comentário de tier list",
+  ativcoment: "Comentário de atividade",
 };
 
 function Moderation() {

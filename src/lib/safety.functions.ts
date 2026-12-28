@@ -166,6 +166,7 @@ const kinds = [
   "lista",
   "tierlist",
   "tiercoment",
+  "ativcoment",
 ] as const;
 export type ReportKind = (typeof kinds)[number];
 
@@ -177,6 +178,7 @@ const TABLE: Partial<Record<ReportKind, string>> = {
   grupo: "group_messages",
   tierlist: "tier_lists",
   tiercoment: "tier_list_comments",
+  ativcoment: "activity_comments",
 };
 
 /** Finds the reported item, checking that the reporter can really see private messages. */
