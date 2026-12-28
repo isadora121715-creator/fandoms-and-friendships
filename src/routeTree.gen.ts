@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedCompeticaoRouteImport } from './routes/_authenticated/competicao'
 import { Route as AuthenticatedDescobrirRouteImport } from './routes/_authenticated/descobrir'
 import { Route as AuthenticatedExplorarRouteImport } from './routes/_authenticated/explorar'
 import { Route as AuthenticatedFeedRouteImport } from './routes/_authenticated/feed'
@@ -58,6 +59,11 @@ const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedCompeticaoRoute = AuthenticatedCompeticaoRouteImport.update({
+  id: '/competicao',
+  path: '/competicao',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDescobrirRoute = AuthenticatedDescobrirRouteImport.update({
   id: '/descobrir',
@@ -230,6 +236,7 @@ const ApiPublicPostsIdReportRoute = ApiPublicPostsIdReportRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/competicao': typeof AuthenticatedCompeticaoRoute
   '/descobrir': typeof AuthenticatedDescobrirRoute
   '/explorar': typeof AuthenticatedExplorarRoute
   '/feed': typeof AuthenticatedFeedRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/competicao': typeof AuthenticatedCompeticaoRoute
   '/descobrir': typeof AuthenticatedDescobrirRoute
   '/explorar': typeof AuthenticatedExplorarRoute
   '/feed': typeof AuthenticatedFeedRoute
@@ -304,6 +312,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/competicao': typeof AuthenticatedCompeticaoRoute
   '/_authenticated/descobrir': typeof AuthenticatedDescobrirRoute
   '/_authenticated/explorar': typeof AuthenticatedExplorarRoute
   '/_authenticated/feed': typeof AuthenticatedFeedRoute
@@ -342,6 +351,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/competicao'
     | '/descobrir'
     | '/explorar'
     | '/feed'
@@ -378,6 +388,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/competicao'
     | '/descobrir'
     | '/explorar'
     | '/feed'
@@ -415,6 +426,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/competicao'
     | '/_authenticated/descobrir'
     | '/_authenticated/explorar'
     | '/_authenticated/feed'
@@ -484,6 +496,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/competicao': {
+      id: '/_authenticated/competicao'
+      path: '/competicao'
+      fullPath: '/competicao'
+      preLoaderRoute: typeof AuthenticatedCompeticaoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/descobrir': {
       id: '/_authenticated/descobrir'
@@ -713,6 +732,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCompeticaoRoute: typeof AuthenticatedCompeticaoRoute
   AuthenticatedDescobrirRoute: typeof AuthenticatedDescobrirRoute
   AuthenticatedExplorarRoute: typeof AuthenticatedExplorarRoute
   AuthenticatedFeedRoute: typeof AuthenticatedFeedRoute
@@ -736,6 +756,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCompeticaoRoute: AuthenticatedCompeticaoRoute,
   AuthenticatedDescobrirRoute: AuthenticatedDescobrirRoute,
   AuthenticatedExplorarRoute: AuthenticatedExplorarRoute,
   AuthenticatedFeedRoute: AuthenticatedFeedRoute,

@@ -16,16 +16,18 @@ import {
 import { Avatar, Poster, Stars } from "./bits";
 import { PostCard } from "./PostCard";
 import { AvatarPicker } from "./AvatarPicker";
+import { ProfileMedals, useProfileMedals } from "./Medals";
 import { ProfileLists, useListsSupport } from "./Lists";
 import { ProfileTierLists, useTierSupport } from "./TierLists";
 import { BlockedNotice, PersonActions, useProfileAccess } from "./Safety";
 import { FollowButton, FollowLists, FollowsYou, type FollowTab } from "./Follow";
 
-type Tab = Kind | "tier" | "listas" | "posts" | "salvos";
+type Tab = Kind | "medalhas" | "tier" | "listas" | "posts" | "salvos";
 const tabs: { k: Tab; l: string; own?: boolean }[] = [
   { k: "jogo", l: "Jogos" },
   { k: "serie", l: "Séries" },
   { k: "filme", l: "Filmes" },
+  { k: "medalhas", l: "Medalhas" },
   { k: "tier", l: "Tier lists" },
   { k: "listas", l: "Listas" },
   { k: "posts", l: "Publicações" },
@@ -49,6 +51,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   const [lists, setLists] = useState<FollowTab | null>(null);
   useEffect(() => setLists(null), [username]);
   const hasLists = useListsSupport(p?.id ?? "");
+  const medals = useProfileMedals(p?.id ?? "");
   const hasTiers = useTierSupport(p?.id ?? "");
   const access = useProfileAccess(p && !isMe ? p.id : null);
 
@@ -192,6 +195,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
               !access?.hidden &&
               (!t.own || isMe) &&
               (t.k !== "listas" || hasLists) &&
+              (t.k !== "medalhas" || medals.length > 0) &&
               (t.k !== "tier" || hasTiers),
           )
           .map((t) => (
@@ -204,7 +208,9 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
             </button>
           ))}
       </div>
-      {access?.hidden ? null : tab === "tier" ? (
+      {access?.hidden ? null : tab === "medalhas" ? (
+        <ProfileMedals months={medals} />
+      ) : tab === "tier" ? (
         <ProfileTierLists userId={p.id} isMe={isMe} />
       ) : tab === "listas" ? (
         <ProfileLists userId={p.id} isMe={isMe} />

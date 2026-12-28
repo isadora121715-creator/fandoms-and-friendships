@@ -7,6 +7,7 @@ import { Shell } from "@/components/app/Shell";
 import { Avatar, Poster } from "@/components/app/bits";
 import { PostCard } from "@/components/app/PostCard";
 import { Composer } from "@/components/app/Composer";
+import { CompetitionCard } from "@/components/app/Competition";
 import { ContinueWatching } from "@/components/app/ContinueWatching";
 import { FollowButton, FollowsYou } from "@/components/app/Follow";
 import { toast } from "sonner";
@@ -54,6 +55,7 @@ function Feed() {
         <div className="space-y-4">
           {me.genres.length === 0 && <Welcome me={me} libCount={lib?.length ?? 0} />}
           <ContinueWatching userId={me.id} />
+          <CompetitionCard meId={me.id} />
           <Composer me={me} />
           <div className="flex gap-2">
             {(["todos", "seguindo"] as const).map((s) => (

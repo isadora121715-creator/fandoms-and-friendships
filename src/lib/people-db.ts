@@ -16,6 +16,7 @@ type Q = PromiseLike<Res> & {
   gt: (col: string, v: unknown) => Q;
   order: (col: string, o: { ascending: boolean }) => Q;
   limit: (n: number) => Q;
+  range: (first: number, last: number) => Q;
   single: () => Q;
   maybeSingle: () => Q;
 };
