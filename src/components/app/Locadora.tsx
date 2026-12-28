@@ -8,7 +8,7 @@ import { kindLabel, titlesQuery, type Kind, type Profile, type Title } from "@/l
 import { buildShelves, matchTitles } from "@/lib/shelves";
 import { cn } from "@/lib/utils";
 import { Avatar, CoverArt, CoverImage } from "./bits";
-import { AddToGenre, useSortedShelves } from "./GenreShelf";
+import { AddToGenre, EditGenre, useSortedShelves } from "./GenreShelf";
 import { ListCard } from "./Lists";
 import { WebSearch } from "./WebSearch";
 
@@ -77,12 +77,14 @@ export function Shelf({
   total,
   onOpen,
   action,
+  genre,
 }: {
   name: string;
   titles: Title[];
   total: number;
   onOpen?: () => void;
   action?: ReactNode;
+  genre?: string | null;
 }) {
   const row = useRef<HTMLUListElement>(null);
   const slide = (dir: 1 | -1) =>
@@ -113,8 +115,9 @@ export function Shelf({
       </div>
       <ul ref={row} className="shelf shelf-row no-scrollbar flex overflow-x-auto px-2 pt-5">
         {titles.map((t) => (
-          <li key={t.id} className="w-32 shrink-0 sm:w-40">
+          <li key={t.id} className="relative -mt-5 w-32 shrink-0 pt-5 sm:w-40">
             <RentalCase t={t} />
+            {genre && <EditGenre title={t} genre={genre} />}
           </li>
         ))}
       </ul>
@@ -263,11 +266,13 @@ export function ResultShelf({
   titles,
   onBack,
   action,
+  genre,
 }: {
   name: string;
   titles: Title[];
   onBack?: () => void;
   action?: ReactNode;
+  genre?: string | null;
 }) {
   return (
     <section className="mt-8">
@@ -275,12 +280,12 @@ export function ResultShelf({
         <AisleSign>{name}</AisleSign>
         <div className="flex items-center gap-3 pb-1.5 text-sm">
           {action}
-          <span className="text-muted-foreground">
+          <span className="hidden whitespace-nowrap text-muted-foreground sm:inline">
             {titles.length} {titles.length === 1 ? "título" : "títulos"}
           </span>
           {onBack && (
             <button onClick={onBack} className="font-semibold hover:underline">
-              Todas as prateleiras
+              Voltar
             </button>
           )}
         </div>
@@ -289,6 +294,7 @@ export function ResultShelf({
         {titles.map((t) => (
           <li key={t.id} className="relative pt-5">
             <RentalCase t={t} />
+            {genre && <EditGenre title={t} genre={genre} />}
           </li>
         ))}
       </ul>
@@ -414,6 +420,7 @@ export function Locadora() {
             name={s.name}
             titles={s.titles}
             total={s.total}
+            genre={s.genre}
             {...(s.genre ? { onOpen: () => setGenre(s.genre), action: plus(s.genre) } : {})}
           />
         ))}
@@ -422,6 +429,7 @@ export function Locadora() {
         <ResultShelf
           name={genre ?? "Resultados"}
           titles={found}
+          genre={genre}
           {...(genre ? { onBack: () => setGenre(null), action: plus(genre) } : {})}
         />
       )}

@@ -98,8 +98,8 @@ vi.mock("@/integrations/supabase/client.server", () => {
 });
 
 import { SEED_TITLES } from "@/lib/catalog-data";
-import { genresFrom, SHELF_GENRES } from "@/lib/genres";
-import { fillGenres, setTitleGenre } from "@/lib/shelf.functions";
+import { genresForKind, genresFrom, SHELF_GENRES } from "@/lib/genres";
+import { fillGenres, moveTitleGenre, setTitleGenre } from "@/lib/shelf.functions";
 
 const [ana, mod] = ["ana", "mod"];
 const genresOf = (id: string) => store.tables["titles"]!.find((t) => t["id"] === id)!["genres"];
@@ -111,6 +111,7 @@ beforeEach(() => {
     titles: [
       { id: "arrow", kind: "serie", genres: [] },
       { id: "dark", kind: "serie", genres: ["Drama"] },
+      { id: "gossip-girl", kind: "serie", genres: ["Drama", "Comédia"] },
     ],
   };
   session.userId = ana;
@@ -148,11 +149,23 @@ describe("prateleiras", () => {
     await expect(setTitleGenre({ data: { ...add, genre: "Inventado" } })).rejects.toThrow();
   });
   it("só a moderação tira", async () => {
-    const drop = { titleId: "dark", genre: "Drama", on: false };
+    const drop = { titleId: "gossip-girl", genre: "Comédia", on: false };
     await expect(setTitleGenre({ data: drop })).rejects.toThrow("moderação");
     session.userId = mod;
     await setTitleGenre({ data: drop });
-    expect(genresOf("dark")).toEqual([]);
+    expect(genresOf("gossip-girl")).toEqual(["Drama"]);
+    await expect(setTitleGenre({ data: { ...drop, genre: "Drama" } })).rejects.toThrow("único");
+  });
+  it("só a moderação troca de gênero, sem repetir", async () => {
+    const move = { titleId: "gossip-girl", from: "Comédia", to: "Juvenil" };
+    await expect(moveTitleGenre({ data: move })).rejects.toThrow("moderação");
+    session.userId = mod;
+    await moveTitleGenre({ data: move });
+    expect(genresOf("gossip-girl")).toEqual(["Drama", "Juvenil"]);
+    await moveTitleGenre({ data: { ...move, from: "Juvenil", to: "Drama" } });
+    expect(genresOf("gossip-girl")).toEqual(["Drama"]);
+    expect(genresForKind("serie")).not.toContain("Corrida");
+    expect(genresForKind("jogo")).toContain("Co-op");
   });
   it("o conserto automático só mexe em título sem gênero", async () => {
     await fillGenres({ data: { titleId: "arrow", genres: ["Super-heróis", "Ação"] } });

@@ -102,6 +102,7 @@ export function KindCatalog({ kind }: { kind: Kind }) {
             name={s.name}
             titles={s.titles}
             total={s.total}
+            genre={s.genre}
             {...(s.genre
               ? {
                   onOpen: () => setGenre(s.genre),
@@ -114,6 +115,7 @@ export function KindCatalog({ kind }: { kind: Kind }) {
         <ResultShelf
           name={genre ?? extra ?? "Resultados"}
           titles={found}
+          genre={genre}
           action={genre && <AddToGenre genre={genre} kind={kind} />}
           onBack={() => {
             setQ("");

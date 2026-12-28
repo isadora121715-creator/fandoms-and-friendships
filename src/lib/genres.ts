@@ -43,13 +43,10 @@ const WORDS: [string, RegExp, Kind?][] = [
 ];
 
 /** Genres a title may be filed under (also the ones only the original catalog uses). */
+const GAMES_ONLY = ["Co-op", "Gestão", "Festa", "Relaxante", "Exploração"];
 export const SHELF_GENRES = [
   ...WORDS.map(([g]) => g),
-  "Co-op",
-  "Gestão",
-  "Festa",
-  "Relaxante",
-  "Exploração",
+  ...GAMES_ONLY,
   "Investigação",
   "Humor ácido",
   "Social",
@@ -58,6 +55,14 @@ export const SHELF_GENRES = [
   "Distopia",
   "Fantasia sombria",
 ];
+
+/** Genres that make sense for one kind, in alphabetical order. */
+export function genresForKind(kind: Kind): string[] {
+  const other = WORDS.filter(([, , only]) => only && only !== kind).map(([g]) => g);
+  return SHELF_GENRES.filter(
+    (g) => !other.includes(g) && (kind === "jogo" || !GAMES_ONLY.includes(g)),
+  ).sort((a, b) => a.localeCompare(b, "pt"));
+}
 
 export function genresFrom(text: string, kind: Kind, max = 6): string[] {
   return WORDS.filter(([, re, only]) => (!only || only === kind) && re.test(text))
