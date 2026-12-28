@@ -23,6 +23,7 @@ import { ProfileLists, useListsSupport } from "./Lists";
 import { ProfileTierLists, useTierSupport } from "./TierLists";
 import { BlockedNotice, PersonActions, useProfileAccess } from "./Safety";
 import { GeekCard } from "./GeekCard";
+import { MemberCard } from "./MemberCard";
 import {
   BannerArt,
   ProfileActivities,
@@ -274,6 +275,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
       )}
       {!access?.hidden && (
         <>
+          <MemberCard key={p.id} p={p} isMe={isMe} />
           <UniverseOverview
             style={style}
             lib={lib ?? []}
