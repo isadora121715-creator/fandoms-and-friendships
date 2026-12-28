@@ -418,7 +418,7 @@ export function Locadora() {
           {ql ? `Não temos “${q.trim()}” nas prateleiras.` : "Esta prateleira está vazia."}
         </p>
       )}
-      {titles && <WebSearch q={q} catalog={titles} {...(k === "all" ? {} : { kind: k })} />}
+      {titles && <WebSearch q={q} {...(k === "all" ? {} : { kind: k })} />}
     </>
   );
 }

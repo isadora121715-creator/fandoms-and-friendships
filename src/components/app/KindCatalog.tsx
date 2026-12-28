@@ -119,7 +119,7 @@ export function KindCatalog({ kind }: { kind: Kind }) {
           Nada encontrado{q.trim() ? ` para “${q.trim()}”` : ""} com esses filtros.
         </p>
       )}
-      {titles && <WebSearch q={q} kind={kind} catalog={titles} />}
+      {titles && <WebSearch q={q} kind={kind} />}
     </Shell>
   );
 }

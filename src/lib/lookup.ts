@@ -340,3 +340,97 @@ export async function findCharacters(t: T): Promise<Character[]> {
       return seen.has(k) ? false : (seen.add(k), true);
     });
 }
+
+// ---- search by name ----------------------------------------------------------------------
+
+export type FoundTitle = { pageTitle: string; name: string; description: string; kind: Kind };
+type FoundPage = {
+  title: string;
+  description?: string | undefined;
+  index?: number | undefined;
+  /** Other name this page was found under ("Round 6" for "Squid Game"). */
+  alias?: string | undefined;
+};
+
+const NOT_A_TITLE =
+  /s[ée]rie de (v[ií]deo)?jogos|pe[çc]a (de teatro|teatral)|temporada|epis[óo]dio|franquia|personagem|trilha sonora|[áa]lbum|can[çc][ãa]o|single|livro|romance de|ator\b|atriz|diretor|produtor|programador|roteirista|empresa|editora|est[úu]dio|desenvolvedora|servi[çc]o|console|lista d|desambigua|pr[êe]mio|turn[êe]/i;
+
+/** Game, series or film, from whichever is said first ("filme baseado no jogo" is a film). */
+function kindOfPage(p: FoundPage): Kind | null {
+  for (const text of [p.description, p.title.match(/\(([^)]*)\)\s*$/)?.[1]]) {
+    if (!text) continue;
+    const found = (["jogo", "serie", "filme"] as const)
+      .map((k) => ({ k, at: text.search(RE.pt[k]) }))
+      .filter((x) => x.at >= 0)
+      .sort((a, b) => a.at - b.at)[0];
+    const not = text.search(NOT_A_TITLE);
+    if (not >= 0 && (!found || not <= found.at)) return null;
+    if (found) return found.k;
+  }
+  return null;
+}
+
+/** Best matches first. Pages with another name only count when nothing has the typed one. */
+export function rankPages(q: string, pages: FoundPage[], kind?: Kind): FoundTitle[] {
+  const want = slugify(q);
+  const score = (name: string) => {
+    const n = slugify(name);
+    return n === want ? 0 : n.startsWith(want) ? 1 : `-${n}`.includes(`-${want}`) ? 2 : 9;
+  };
+  const seen = new Set<string>();
+  const all = pages
+    .flatMap((p, i) => {
+      const k = kindOfPage(p);
+      if (!k || (kind && k !== kind) || seen.has(p.title)) return [];
+      seen.add(p.title);
+      const name = cleanName(p.title);
+      const s = Math.min(score(name), p.alias ? score(p.alias) : 9);
+      return [{ s, i, t: { pageTitle: p.title, name, description: p.description ?? "", kind: k } }];
+    })
+    .sort((a, b) => a.s - b.s || a.i - b.i);
+  const named = all.filter((x) => x.s < 9);
+  return (named.length ? named.slice(0, 6) : all.slice(0, 3)).map((x) => x.t);
+}
+
+/** Looks a game, series or film up by (part of) its name on the Portuguese Wikipedia. */
+export async function searchTitlesOnWeb(q: string, kind?: Kind): Promise<FoundTitle[]> {
+  const find = async (params: Record<string, string>): Promise<FoundPage[]> => {
+    const u = new URL("https://pt.wikipedia.org/w/api.php");
+    Object.entries({
+      action: "query",
+      format: "json",
+      formatversion: "2",
+      origin: "*",
+      redirects: "1",
+      prop: "description|pageprops",
+      ppprop: "disambiguation",
+      ...params,
+    }).forEach(([k, v]) => u.searchParams.set(k, v));
+    const { query } = await json<{
+      query?: { pages?: WikiPage[]; redirects?: { from: string; to: string }[] };
+    }>(u.toString());
+    return (query?.pages ?? [])
+      .filter((p) => !p.pageprops)
+      .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+      .map((p) => ({
+        title: p.title,
+        description: p.description,
+        alias: query?.redirects?.find((r) => r.to === p.title)?.from,
+      }));
+  };
+  // Names that start like the typed text (works while typing) plus the ordinary search.
+  const [starts, text] = await Promise.allSettled([
+    find({ generator: "prefixsearch", gpssearch: q, gpslimit: "15" }),
+    find({
+      generator: "search",
+      gsrsearch: kind ? `${q} ${HINT.pt[kind]}` : q,
+      gsrlimit: "10",
+    }),
+  ]);
+  if (starts.status === "rejected" && text.status === "rejected") throw starts.reason;
+  return rankPages(
+    q,
+    [starts, text].flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
+    kind,
+  );
+}

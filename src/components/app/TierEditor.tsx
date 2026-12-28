@@ -24,6 +24,7 @@ import {
   type TierRow,
 } from "@/lib/tier.functions";
 import { cn } from "@/lib/utils";
+import { matchByName, useImportTitle, useNewTitles } from "./useTitleFinder";
 import { FORMAT_LABEL, KIND_LABEL, TierBoard, TierPicture } from "./TierLists";
 
 export type TierDraft = {
@@ -336,7 +337,9 @@ function SearchBox({
 function TitleChooser({ titles, onPick }: { titles: Title[]; onPick: (t: Title) => void }) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<Kind>("serie");
-  const list = titles.filter((t) => t.kind === kind && norm(t.name).includes(norm(q))).slice(0, 36);
+  const list = (
+    q.trim() ? matchByName(titles, q, kind) : titles.filter((t) => t.kind === kind)
+  ).slice(0, 36);
   return (
     <section className="mt-6">
       <h2 className="font-bold">De onde são os personagens?</h2>
@@ -367,12 +370,67 @@ function TitleChooser({ titles, onPick }: { titles: Title[]; onPick: (t: Title) 
           </button>
         ))}
       </div>
-      {list.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Nada com esse nome no catálogo. Dá para adicionar pela Locadora.
-        </p>
-      )}
+      <NewTitles q={q} kind={kind} empty={list.length === 0} onReady={onPick} />
     </section>
+  );
+}
+
+/** Titles outside the catalog that match the search; tapping one brings it in and uses it. */
+function NewTitles({
+  q,
+  kind,
+  empty,
+  onReady,
+}: {
+  q: string;
+  kind: Kind;
+  empty: boolean;
+  onReady: (t: Title) => void;
+}) {
+  const { found, searching, failed } = useNewTitles(q, kind);
+  const { add, adding } = useImportTitle(onReady);
+  if (q.trim().length < 2) return null;
+  return (
+    <div className="mt-4">
+      <ul className="space-y-2">
+        {found.map((r) => (
+          <li key={r.pageTitle}>
+            <button
+              type="button"
+              disabled={!!adding}
+              onClick={() => add(r)}
+              className="flex w-full max-w-xl items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left text-sm hover:border-primary disabled:opacity-60"
+            >
+              {adding === r.pageTitle ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+              ) : (
+                <Plus className="h-4 w-4 shrink-0" />
+              )}
+              <span className="min-w-0 flex-1">
+                <b className="block truncate">{r.name}</b>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {r.description || kindLabel[r.kind]}
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {searching ? (
+        <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Procurando mais títulos…
+        </p>
+      ) : (
+        empty &&
+        found.length === 0 && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            {failed
+              ? "A busca não está disponível agora. Tente de novo em instantes."
+              : "Nenhum título novo com esse nome. Confira se está escrito certo."}
+          </p>
+        )
+      )}
+    </div>
   );
 }
 
@@ -482,6 +540,17 @@ function Options({
           </button>
         ))}
       </div>
+      {!isPeople && (
+        <NewTitles
+          q={q}
+          kind={kind as Kind}
+          empty={options.length === 0}
+          onReady={(t) => {
+            onPick(asItem(t));
+            setQ("");
+          }}
+        />
+      )}
       {options.length > 60 && (
         <p className="mt-3 text-sm text-muted-foreground">
           Mostrando 60 de {options.length}. Use a busca para achar os outros.

@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Film, Loader2, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { matchByName, useImportTitle, useNewTitles } from "./useTitleFinder";
 import { kindLabel, timeAgo, titlesQuery, type Kind } from "@/lib/db";
 import type { GroupMessage } from "@/lib/groups.functions";
 import { cn } from "@/lib/utils";
@@ -133,12 +134,14 @@ export function ChatComposer({
   const [picking, setPicking] = useState(false);
   const [q, setQ] = useState("");
   const { data: titles } = useQuery({ ...titlesQuery, enabled: picking });
-  const results = useMemo(() => {
-    const ql = q.trim().toLowerCase();
-    return ql.length < 2
-      ? []
-      : (titles ?? []).filter((t) => t.name.toLowerCase().includes(ql)).slice(0, 8);
-  }, [titles, q]);
+  const results = q.trim().length < 2 ? [] : matchByName(titles ?? [], q).slice(0, 8);
+  const { found, searching } = useNewTitles(q, undefined, picking);
+  const choose = (t: { id: string; name: string }) => {
+    setTitle({ id: t.id, name: t.name });
+    setPicking(false);
+    setQ("");
+  };
+  const { add, adding } = useImportTitle(choose);
   const send = useMutation({
     mutationFn: () =>
       deliver({
@@ -171,16 +174,30 @@ export function ChatComposer({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => {
-                  setTitle({ id: t.id, name: t.name });
-                  setPicking(false);
-                }}
+                disabled={!!adding}
+                onClick={() => choose(t)}
                 className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
               >
                 <span className="text-xs text-muted-foreground">{kindLabel[t.kind as Kind]}</span>
                 {t.name}
               </button>
             ))}
+            {found.map((r) => (
+              <button
+                key={r.pageTitle}
+                type="button"
+                disabled={!!adding}
+                onClick={() => add(r)}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-60"
+              >
+                <span className="text-xs text-muted-foreground">{kindLabel[r.kind]}</span>
+                <span className="min-w-0 flex-1 truncate">{r.name}</span>
+                {adding === r.pageTitle && <Loader2 className="h-4 w-4 animate-spin" />}
+              </button>
+            ))}
+            {searching && (
+              <p className="px-2 py-1.5 text-xs text-muted-foreground">Procurando mais títulos…</p>
+            )}
           </div>
         </div>
       )}

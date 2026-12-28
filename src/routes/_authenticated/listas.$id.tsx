@@ -1,13 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Loader2, Pencil, Plus, Search, Share2, Trash2, X } from "lucide-react";
+import { Loader2, Pencil, Share2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Shell } from "@/components/app/Shell";
 import { Avatar, Poster } from "@/components/app/bits";
 import { ReportButton } from "@/components/app/Safety";
 import { ListForm, Visibility, type ListValues } from "@/components/app/Lists";
-import { kindLabel, meQuery, titlesQuery, type Kind } from "@/lib/db";
+import { TitleAdder } from "@/components/app/TitleAdder";
+import { meQuery } from "@/lib/db";
 import {
   deleteList,
   listDetail,
@@ -206,62 +207,6 @@ function ListView({ list, isMine }: { list: UserList; isMine: boolean }) {
             </div>
           ))}
         </div>
-      )}
-    </div>
-  );
-}
-
-function TitleAdder({
-  inList,
-  busy,
-  onAdd,
-}: {
-  inList: string[];
-  busy: boolean;
-  onAdd: (titleId: string) => void;
-}) {
-  const [q, setQ] = useState("");
-  const { data: titles } = useQuery(titlesQuery);
-  const ql = q.trim().toLowerCase();
-  const results =
-    ql.length < 2
-      ? []
-      : (titles ?? [])
-          .filter((t) => !inList.includes(t.id) && t.name.toLowerCase().includes(ql))
-          .slice(0, 8);
-  return (
-    <div className="mt-6 max-w-xl">
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Adicionar jogo, série ou filme à lista"
-          className="w-full rounded-lg border border-input bg-card py-2.5 pl-10 pr-3 text-sm outline-none focus:border-primary"
-        />
-      </div>
-      {ql.length >= 2 && titles && (
-        <ul className="mt-1 divide-y divide-border rounded-lg border border-border bg-card">
-          {results.map((t) => (
-            <li key={t.id}>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onAdd(t.id)}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted disabled:opacity-60"
-              >
-                <Plus className="h-4 w-4 shrink-0 text-primary" />
-                <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                <span className="text-xs text-muted-foreground">{kindLabel[t.kind as Kind]}</span>
-              </button>
-            </li>
-          ))}
-          {results.length === 0 && (
-            <li className="px-3 py-2 text-sm text-muted-foreground">
-              Nenhum título novo com esse nome no catálogo.
-            </li>
-          )}
-        </ul>
       )}
     </div>
   );
