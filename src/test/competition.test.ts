@@ -40,6 +40,10 @@ vi.mock("@/integrations/supabase/client.server", () => {
       const rows = store.tables[table];
       if (!rows) return { data: null, error: { code: "PGRST205", message: "missing" } };
       const same = (k: string[]) => rows.find((r) => k.every((c) => r[c] === payload[c]));
+      if (op === "upsert" && Array.isArray(payload)) {
+        rows.push(...(payload as Row[]));
+        return { data: null, error: null };
+      }
       if (op === "upsert") {
         const old = same(keys);
         if (old) Object.assign(old, payload);
@@ -67,7 +71,9 @@ vi.mock("@/integrations/supabase/client.server", () => {
       hit = hit.slice(skip, skip + max).map((r) => ({
         ...r,
         profiles: store.tables["profiles"]?.find((p) => p["id"] === r["user_id"]) ?? null,
-        titles: store.tables["titles"]?.find((x) => x["id"] === r["title_id"]) ?? null,
+        titles:
+          store.tables["titles"]?.find((x) => x["id"] === (r["title_id"] ?? r["fandom_id"])) ??
+          null,
       }));
       return { data: one ? (hit[0] ?? null) : hit, error: null, count: hit.length };
     };
@@ -88,6 +94,8 @@ vi.mock("@/integrations/supabase/client.server", () => {
       eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
       neq: (c: string, v: unknown) => (filters.push((r) => r[c] !== v), q),
       gt: (c: string, v: string) => (filters.push((r) => String(r[c]) > v), q),
+      gte: (c: string, v: string) => (filters.push((r) => String(r[c]) >= v), q),
+      lt: (c: string, v: string) => (filters.push((r) => String(r[c]) < v), q),
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
       single: () => ((one = true), q),
       maybeSingle: () => ((one = true), q),
@@ -103,6 +111,19 @@ import { GENRE_ICON } from "@/components/app/Medals";
 import { addMonths, currentMonth, scoreboards, type LogRow } from "@/lib/competition";
 import { competition, profileMedals } from "@/lib/competition.functions";
 import { SHELF_GENRES } from "@/lib/genres";
+import { closePeriods } from "@/lib/competition-db";
+import { openDb } from "@/lib/people-db";
+import { startsAt } from "@/lib/rankings";
+import {
+  addGoal,
+  champions,
+  fandomRanking,
+  myGoals,
+  rankings,
+  removeGoal,
+  setPublicRanking,
+  voteList,
+} from "@/lib/rankings.functions";
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 const [ana, bia, caio, davi] = [id(1), id(2), id(3), id(4)];
@@ -206,5 +227,129 @@ describe("competição do mês", () => {
   it("todo gênero tem um símbolo próprio", () => {
     expect(SHELF_GENRES.filter((g) => !GENRE_ICON[g])).toEqual([]);
     expect(new Set(Object.values(GENRE_ICON)).size).toBe(Object.keys(GENRE_ICON).length);
+  });
+});
+
+describe("competição completa", () => {
+  const at = (month: string) => startsAt(month.slice(0, 8) + "10");
+  const list = (n: number, user: string, titles: number, extra = {}) => ({
+    id: id(n),
+    user_id: user,
+    name: `Lista ${n}`,
+    is_public: true,
+    list_items: [{ count: titles }],
+    created_at: at(now),
+    ...extra,
+  });
+  const review = (user: string, likes: string[], month = now) => ({
+    id: `p-${user}-${likes.length}`,
+    user_id: user,
+    body: "Muito bom",
+    is_review: true,
+    spoiler: false,
+    title_id: "f1",
+    post_likes: likes.map((user_id) => ({ user_id })),
+    comments: [],
+    created_at: at(month),
+  });
+  beforeEach(() => {
+    Object.assign(store.tables, {
+      competition_settings: [],
+      competition_periods: [],
+      competition_champions: [],
+      event_medals: [],
+      personal_goals: [],
+      list_votes: [],
+      lists: [list(1, bia, 3), list(2, bia, 2), list(3, bia, 9, { is_public: false })],
+      posts: [review(bia, [ana, caio]), review(davi, [ana, bia, caio])],
+    });
+  });
+  const board = async (scope: unknown, c: "serie" | "resenha", period = now) =>
+    (await rankings({ data: { scope, period } as never }))!.boards[c].map((e) => e.id);
+
+  it("amigos, geral e grupo mostram cada um o seu recorte", async () => {
+    store.tables["group_members"] = [ana, davi].map((user_id) => ({ group_id: id(9), user_id }));
+    expect(await board({ type: "amigos" }, "serie")).toEqual([bia, ana, caio]);
+    expect(await board({ type: "geral" }, "serie")).toEqual([davi, bia, ana, caio]);
+    expect(await board({ type: "grupo", id: id(9) }, "serie")).toEqual([davi, ana]);
+    expect(await board({ type: "geral" }, "resenha")).toEqual([davi, bia]);
+    session.userId = bia;
+    await expect(board({ type: "grupo", id: id(9) }, "serie")).rejects.toThrow("grupo");
+  });
+  it("respeita quem saiu, quem tem perfil restrito e bloqueios", async () => {
+    store.tables["privacy_settings"] = [
+      { user_id: davi, profile_visibility: "sigo", discoverable: true },
+    ];
+    await setPublicRanking({ data: { on: false } });
+    const r = (await rankings({ data: { scope: { type: "geral" }, period: now } }))!;
+    expect(r.out).toBe("escolha");
+    expect(r.boards.serie.map((e) => e.id)).toEqual([bia, caio]);
+    store.tables["user_blocks"] = [{ blocker_id: bia, blocked_id: ana }];
+    const b = (await rankings({ data: { scope: { type: "geral" }, period: now } }))!;
+    expect([b.boards.serie, b.people.map((p) => p.id)]).toEqual([
+      [expect.objectContaining({ id: caio, place: 2 })],
+      [caio],
+    ]);
+  });
+  it("só dá para votar em lista pública, de outra pessoa e com três títulos", async () => {
+    const vote = (n: number) => voteList({ data: { listId: id(n), on: true } });
+    await vote(1);
+    await expect(vote(2)).rejects.toThrow("poucos títulos");
+    await expect(vote(3)).rejects.toThrow("não está disponível");
+    session.userId = bia;
+    await expect(vote(1)).rejects.toThrow("própria lista");
+    expect(store.tables["list_votes"]).toEqual([{ list_id: id(1), user_id: ana }]);
+  });
+  it("guarda os campeões de meses encerrados uma vez só e dá a medalha", async () => {
+    store.tables["posts"] = [review(bia, [ana], last)];
+    store.tables["watch_log"]!.push(...mark(ana, "g1", last));
+    const months = (await champions())!;
+    const month = months.find((p) => p.period === last)!;
+    expect(month.winners.map((w) => [w.category, w.place, w.person.id])).toContainEqual([
+      "resenha",
+      1,
+      bia,
+    ]);
+    const saved = store.tables["competition_champions"]!.length;
+    store.tables["posts"] = [];
+    await closePeriods(await openDb(), last);
+    expect(store.tables["competition_champions"]).toHaveLength(saved);
+    const won = await profileMedals({ data: { userId: bia } });
+    expect(won.flatMap((m) => m.medals).map((m) => m.special?.name)).toContain(
+      "Melhor resenha · Lorebox",
+    );
+  });
+  it("sem o script do banco, o que já existia continua funcionando", async () => {
+    for (const t of ["competition_periods", "competition_champions", "event_medals"])
+      delete store.tables[t];
+    for (const t of ["personal_goals", "list_votes", "competition_settings"])
+      delete store.tables[t];
+    expect(await board({ type: "amigos" }, "serie")).toEqual([bia, ana, caio]);
+    expect(await champions()).toBeNull();
+    expect(await myGoals()).toBeNull();
+    expect(await profileMedals({ data: { userId: ana } })).toEqual([]);
+  });
+  it("metas são só da pessoa e o progresso vem das marcações", async () => {
+    await addGoal({ data: { metric: "filmes", target: 4, season: false } });
+    await expect(addGoal({ data: { metric: "filmes", target: 9, season: false } })).rejects.toThrow(
+      "Você já tem",
+    );
+    const [goal] = (await myGoals())!;
+    expect([goal!.done, goal!.target, goal!.running]).toEqual([2, 4, true]);
+    session.userId = bia;
+    expect(await myGoals()).toEqual([]);
+    await removeGoal({ data: { id: goal!.id } });
+    expect(store.tables["personal_goals"]).toHaveLength(1);
+  });
+  it("fandoms contam só quem os escolheu", async () => {
+    store.tables["profile_styles"] = [
+      { user_id: ana, fandoms: ["s1"] },
+      { user_id: caio, fandoms: ["s1", "f2"] },
+    ];
+    const f = (await fandomRanking({ data: { period: now } }))!;
+    expect(f.list.map((x) => [x.id, x.fans, x.points])).toEqual([
+      ["s1", 2, 6],
+      ["f2", 1, 0],
+    ]);
   });
 });

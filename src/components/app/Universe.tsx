@@ -10,7 +10,7 @@ import {
   type LibEntry,
   type Title,
 } from "@/lib/db";
-import { medalName, monthName } from "@/lib/competition";
+import { medalName, medalWhen } from "@/lib/competition";
 import {
   activities,
   highlights,
@@ -21,7 +21,7 @@ import {
 } from "@/lib/universe";
 import { profileActivity, profileUniverse } from "@/lib/universe.functions";
 import { CoverArt, CoverImage, Stars } from "./bits";
-import { KIND_ICON, MedalIcon, metalName } from "./Medals";
+import { KIND_ICON, MedalIcon, metalOf } from "./Medals";
 import { entryNote } from "./ProfileShelves";
 import { ThemeScene } from "./ThemeScene";
 
@@ -179,7 +179,7 @@ export function UniverseOverview({
                 <span>
                   <b className="block leading-tight">{medalName(medal)}</b>
                   <span className="text-xs text-muted-foreground">
-                    {metalName(medal.place)} · {monthName(month)}
+                    {metalOf(medal)} · {medalWhen(month, medal)}
                   </span>
                 </span>
               </li>

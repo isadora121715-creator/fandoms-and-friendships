@@ -7,12 +7,19 @@ import {
   medalsOf,
   scoreboards,
   type GenreBoard,
-  type LogRow,
   type Medal,
   type Score,
 } from "./competition";
+import {
+  firstMonth,
+  friendsOf,
+  logOf,
+  MAX_MONTHS_BACK,
+  resultsOf,
+  specialMedals,
+} from "./competition-db";
 import type { Kind } from "./db";
-import { check, hiddenFrom, missing, openDb, PERSON, type From, type Person } from "./people-db";
+import { check, hiddenFrom, openDb, PERSON, type Person } from "./people-db";
 
 /**
  * Monthly competition between friends (people who follow each other). Database triggers fill
@@ -20,84 +27,6 @@ import { check, hiddenFrom, missing, openDb, PERSON, type From, type Person } fr
  * competition_results the first time it is needed, so its medals never change afterwards.
  * Until the tables exist (docs/banco/4-competicao.sql) the feature stays hidden.
  */
-const PAGE = 1000;
-const MAX_CIRCLE = 200;
-const MAX_MONTHS_BACK = 12;
-
-async function friendsOf(from: From, userId: string): Promise<string[]> {
-  const [following, followers, hidden] = await Promise.all([
-    from("follows").select("following_id").eq("follower_id", userId),
-    from("follows").select("follower_id").eq("following_id", userId),
-    hiddenFrom(from, userId),
-  ]);
-  const back = new Set(check<{ follower_id: string }[]>(followers).map((r) => r.follower_id));
-  return check<{ following_id: string }[]>(following)
-    .map((r) => r.following_id)
-    .filter((id) => id !== userId && back.has(id) && !hidden.has(id))
-    .slice(0, MAX_CIRCLE);
-}
-
-/** Everything the group marked in the month. The database answers at most 1000 rows at a time. */
-async function logOf(from: From, month: string, ids: string[]): Promise<LogRow[]> {
-  const rows: LogRow[] = [];
-  for (let i = 0; ; i += PAGE) {
-    const page = check<LogRow[]>(
-      await from("watch_log")
-        .select("user_id, title_id, day, titles(kind, genres)")
-        .eq("month", month)
-        .in("user_id", ids)
-        .order("user_id", { ascending: true })
-        .order("title_id", { ascending: true })
-        .order("season", { ascending: true })
-        .order("episode", { ascending: true })
-        .range(i, i + PAGE - 1),
-    );
-    rows.push(...page);
-    if (page.length < PAGE) return rows;
-  }
-}
-
-/** The first month anyone's activity was recorded, or null while the tables don't exist. */
-async function firstMonth(from: From): Promise<string | null> {
-  const r = await from("watch_log").select("month").order("month", { ascending: true }).limit(1);
-  if (missing(r.error)) return null;
-  return check<{ month: string }[]>(r)[0]?.month ?? currentMonth();
-}
-
-type Result = { month: string; circle: string[]; medals: Medal[] };
-
-/** Saves the finished months that weren't saved yet and returns all of them, oldest first. */
-async function resultsOf(from: From, userId: string, first: string): Promise<Result[]> {
-  const now = currentMonth();
-  const saved = check<Result[]>(
-    await from("competition_results").select("month, circle, medals").eq("user_id", userId),
-  );
-  const have = new Set(saved.map((r) => r.month));
-  const open: string[] = [];
-  for (let i = 1; i <= MAX_MONTHS_BACK; i++) {
-    const month = addMonths(now, -i);
-    if (month < first) break;
-    if (!have.has(month)) open.push(month);
-  }
-  if (open.length) {
-    const circle = [userId, ...(await friendsOf(from, userId))];
-    for (const month of open) {
-      // Without friends there is no competition, so no medals.
-      const medals =
-        circle.length > 1 ? medalsOf(userId, scoreboards(await logOf(from, month, circle))) : [];
-      const row = { month, circle, medals };
-      check(
-        await from("competition_results").upsert(
-          { user_id: userId, ...row },
-          { onConflict: "user_id,month" },
-        ),
-      );
-      saved.push(row);
-    }
-  }
-  return saved.sort((a, b) => a.month.localeCompare(b.month));
-}
-
 export type Competition = {
   month: string;
   first: string;
@@ -170,8 +99,12 @@ export const profileMedals = createServerFn({ method: "POST" })
     if (!first) return [];
     if (data.userId !== context.userId && (await hiddenFrom(from, context.userId)).has(data.userId))
       return [];
-    return (await resultsOf(from, data.userId, first))
+    const [months, special] = await Promise.all([
+      resultsOf(from, data.userId, first),
+      specialMedals(from, data.userId, first, data.userId === context.userId),
+    ]);
+    return [...months, ...special]
       .filter((r) => r.medals.length > 0)
       .map(({ month, medals }) => ({ month, medals }))
-      .reverse();
+      .sort((a, b) => b.month.localeCompare(a.month));
   });

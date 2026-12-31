@@ -49,6 +49,8 @@ export const membership = createServerFn({ method: "POST" })
         onTiers,
         onActivities,
         results,
+        champions,
+        events,
       ] = await Promise.all([
         rowsOf<{
           status: string | null;
@@ -77,6 +79,11 @@ export const membership = createServerFn({ method: "POST" })
         rowsOf<Made>(from, "tier_list_comments", "created_at", userId, ["id"]),
         rowsOf<Made>(from, "activity_comments", "created_at", userId, ["id"]),
         rowsOf<{ medals: Medal[] }>(from, "competition_results", "medals", userId, ["month"]),
+        rowsOf<Pick<Medal, "place">>(from, "competition_champions", "place", userId, [
+          "period",
+          "category",
+        ]),
+        rowsOf<{ year: number }>(from, "event_medals", "year", userId, ["event", "year"]),
       ]);
       const at = (rows: Made[]) => rows.map((r) => r.created_at);
       const { xp, ...details } = membershipOf({
@@ -89,7 +96,11 @@ export const membership = createServerFn({ method: "POST" })
         reviews: at(posts.filter((p) => p.is_review)),
         posts: at(posts.filter((p) => !p.is_review)),
         comments: at([...onPosts, ...onEpisodes, ...onTiers, ...onActivities]),
-        medals: results.flatMap((r) => r.medals),
+        medals: [
+          ...results.flatMap((r) => r.medals),
+          ...champions,
+          ...events.map(() => ({ place: 1 as const })),
+        ],
       });
       return { xp, details: own ? details : null };
     },

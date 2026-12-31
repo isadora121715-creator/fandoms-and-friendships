@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  Award,
   Backpack,
+  BadgeCheck,
   Binoculars,
   BookOpen,
   Brain,
@@ -8,6 +10,7 @@ import {
   Camera,
   Car,
   Castle,
+  Clapperboard,
   Citrus,
   Coffee,
   Cog,
@@ -24,17 +27,22 @@ import {
   Footprints,
   Gamepad2,
   Ghost,
+  HandHeart,
+  Handshake,
   Heart,
   Landmark,
   Laugh,
+  ListChecks,
   Map,
   MessagesSquare,
   Moon,
   Mountain,
   Music,
   Newspaper,
+  Orbit,
   Palette,
   PartyPopper,
+  PenLine,
   Puzzle,
   Radiation,
   Rocket,
@@ -45,7 +53,9 @@ import {
   Sparkles,
   Star,
   Stethoscope,
+  Sun,
   Tent,
+  Trophy,
   Tv,
   Users,
   WandSparkles,
@@ -53,8 +63,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Kind } from "@/lib/db";
-import { countLabel, medalName, monthName, type Medal, type Place } from "@/lib/competition";
+import { countLabel, medalName, medalWhen, type Medal, type Place } from "@/lib/competition";
 import { profileMedals } from "@/lib/competition.functions";
+import { medalKey } from "@/lib/rankings";
 import { cn } from "@/lib/utils";
 
 export const KIND_ICON: Record<Kind, LucideIcon> = { filme: Film, serie: Tv, jogo: Gamepad2 };
@@ -109,6 +120,26 @@ export const GENRE_ICON: Record<string, LucideIcon> = {
   "Fantasia sombria": Castle,
 };
 
+/** Symbol of each category of the competition, of collective challenges and of each event. */
+export const CATEGORY_ICON: Record<string, LucideIcon> = {
+  total: Trophy,
+  resenha: PenLine,
+  lista: ListChecks,
+  generos: Compass,
+  comunidade: HandHeart,
+  quiz: Brain,
+  ...KIND_ICON,
+  desafio: Handshake,
+  "evento-verao": Sun,
+  "evento-premiacao": Award,
+  "evento-galaxia": Orbit,
+  "evento-orgulho-geek": BadgeCheck,
+  "evento-ferias-gamer": Gamepad2,
+  "evento-terror": Ghost,
+  "evento-critica": PenLine,
+  "evento-retrospectiva": Clapperboard,
+};
+
 const METAL: Record<Place, { name: string; face: string; ribbon: string }> = {
   1: {
     name: "ouro",
@@ -126,19 +157,25 @@ const METAL: Record<Place, { name: string; face: string; ribbon: string }> = {
     ribbon: "bg-[#2e7d4f]",
   },
 };
-export const metalName = (p: Place) => METAL[p].name;
+/** "ouro", "prata", "bronze", or the kind of medal when there is no podium. */
+export function metalOf({ place, special }: Pick<Medal, "place" | "special">): string {
+  if (special?.hue !== undefined) return "evento";
+  return special?.icon === "desafio" ? "desafio coletivo" : METAL[place].name;
+}
 
 /** The medal itself: ribbon, metal disc and the symbol of what it was won for. */
 export function MedalIcon({
   medal,
   className,
 }: {
-  medal: { kind: Kind; genre: string | null; place: Place };
+  medal: Pick<Medal, "kind" | "genre" | "place" | "special"> & { icon?: string };
   className?: string;
 }) {
   const metal = METAL[medal.place];
   const KindIcon = KIND_ICON[medal.kind];
-  const Icon = medal.genre ? (GENRE_ICON[medal.genre] ?? KindIcon) : KindIcon;
+  const special = CATEGORY_ICON[medal.icon ?? medal.special?.icon ?? ""];
+  const Icon = special ?? (medal.genre ? (GENRE_ICON[medal.genre] ?? KindIcon) : KindIcon);
+  const hue = medal.special?.hue;
   return (
     <span aria-hidden className={cn("relative block h-16 w-14 shrink-0", className)}>
       <span className={cn("absolute left-2.5 top-0 h-7 w-3.5 -skew-x-12", metal.ribbon)} />
@@ -146,8 +183,15 @@ export function MedalIcon({
       <span
         className={cn(
           "absolute bottom-0 left-1/2 grid h-12 w-12 -translate-x-1/2 place-items-center rounded-full bg-gradient-to-br shadow-md ring-2 ring-inset ring-white/50",
-          metal.face,
+          hue === undefined ? metal.face : "text-white",
         )}
+        {...(hue === undefined
+          ? {}
+          : {
+              style: {
+                backgroundImage: `linear-gradient(to bottom right, oklch(0.65 0.17 ${hue}), oklch(0.36 0.12 ${hue}))`,
+              },
+            })}
       >
         <Icon className="h-6 w-6" />
       </span>
@@ -167,7 +211,7 @@ export function MedalCard({ medal, note }: { medal: Medal; note?: string }) {
       <div className="min-w-0 text-sm">
         <p className="font-bold leading-tight">{medalName(medal)}</p>
         <p className="text-muted-foreground">
-          Medalha de {metalName(medal.place)} · {countLabel(medal.kind, medal.n)}
+          Medalha de {metalOf(medal)} · {medal.special?.what ?? countLabel(medal.kind, medal.n)}
         </p>
         {note && <p className="text-xs text-muted-foreground first-letter:uppercase">{note}</p>}
       </div>
@@ -190,7 +234,7 @@ export function ProfileMedals({ months }: { months: { month: string; medals: Med
     <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {months.flatMap(({ month, medals }) =>
         medals.map((m) => (
-          <MedalCard key={`${month}-${m.kind}-${m.genre}`} medal={m} note={monthName(month)} />
+          <MedalCard key={`${month}-${medalKey(month, m)}`} medal={m} note={medalWhen(month, m)} />
         )),
       )}
     </ul>

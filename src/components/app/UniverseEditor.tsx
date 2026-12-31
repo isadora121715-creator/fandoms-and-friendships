@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, Loader2, Plus, Search, Upload, X } from "lucide-react";
 import { toast } from "sonner";
-import { medalName, monthName } from "@/lib/competition";
+import { medalName, medalWhen } from "@/lib/competition";
 import { kindLabel, titlesQuery, type Kind, type LibEntry, type Title } from "@/lib/db";
 import { findCharacters } from "@/lib/lookup";
 import {
@@ -18,7 +18,7 @@ import {
 } from "@/lib/universe";
 import { saveUniverse } from "@/lib/universe.functions";
 import { cn } from "@/lib/utils";
-import { MedalIcon, metalName } from "./Medals";
+import { MedalIcon, metalOf } from "./Medals";
 import { ThemeScene } from "./ThemeScene";
 import { CharacterFace, Cover } from "./Universe";
 
@@ -481,7 +481,7 @@ export function UniverseEditor({
                       <span>
                         <b className="block leading-tight">{medalName(medal)}</b>
                         <span className="text-xs text-muted-foreground">
-                          {metalName(medal.place)} · {monthName(month)}
+                          {metalOf(medal)} · {medalWhen(month, medal)}
                         </span>
                       </span>
                     </button>

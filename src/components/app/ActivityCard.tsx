@@ -32,7 +32,7 @@ import { medalName, monthName } from "@/lib/competition";
 import { kindLabel, timeAgo, type Kind } from "@/lib/db";
 import { cn } from "@/lib/utils";
 import { Avatar, Poster, Stars } from "./bits";
-import { MedalIcon, metalName } from "./Medals";
+import { MedalIcon, metalOf } from "./Medals";
 import { ReportButton, ReportDialog } from "./Safety";
 
 export const savedActivitiesQuery = {
@@ -52,7 +52,7 @@ function Details({ a }: { a: FeedActivity }) {
             <span>
               <b className="block leading-tight">{medalName(m)}</b>
               <span className="text-xs text-muted-foreground">
-                {metalName(m.place)}
+                {metalOf(m)}
                 {a.month ? ` · ${monthName(a.month)}` : ""}
               </span>
             </span>

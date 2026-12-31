@@ -3,7 +3,22 @@ import type { Kind } from "./db";
 /** Rules of the monthly competition, without any database access. */
 export type Place = 1 | 2 | 3;
 /** genre null = the overall ranking of that kind. n = films, episodes or games. */
-export type Medal = { kind: Kind; genre: string | null; place: Place; n: number };
+export type Medal = {
+  kind: Kind;
+  genre: string | null;
+  place: Place;
+  n: number;
+  /** Medals beyond the friends' month: general ranking, collective challenges and events. */
+  special?: {
+    name: string;
+    when: string;
+    icon: string;
+    /** What it was won with ("12 votos"). */
+    what: string;
+    /** Only events: their medal has its own colour instead of a metal. */
+    hue?: number;
+  };
+};
 export type LogRow = {
   user_id: string;
   title_id: string;
@@ -104,5 +119,8 @@ const THINGS: Record<Kind, [string, string]> = {
 export const countLabel = (kind: Kind, n: number) => `${n} ${THINGS[kind][n === 1 ? 0 : 1]}`;
 const OVERALL: Record<Kind, string> = { filme: "Filmes", serie: "Episódios", jogo: "Jogos" };
 const PLURAL: Record<Kind, string> = { filme: "Filmes", serie: "Séries", jogo: "Jogos" };
-export const medalName = (m: { kind: Kind; genre: string | null }) =>
-  m.genre ? `${PLURAL[m.kind]} · ${m.genre}` : `Mais ${OVERALL[m.kind].toLowerCase()}`;
+export const medalName = (m: Pick<Medal, "kind" | "genre" | "special">) =>
+  m.special?.name ??
+  (m.genre ? `${PLURAL[m.kind]} · ${m.genre}` : `Mais ${OVERALL[m.kind].toLowerCase()}`);
+/** When it was won: the month, the season or the year of the event. */
+export const medalWhen = (month: string, m: Medal) => m.special?.when ?? monthName(month);

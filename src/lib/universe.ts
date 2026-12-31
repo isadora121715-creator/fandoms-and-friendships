@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Medal } from "./competition";
+import { medalKey } from "./rankings";
 import type { FeedPost, Kind, LibEntry, Title } from "./db";
 import { image } from "./tier.functions";
 
@@ -151,7 +152,7 @@ export function chosenMedals(
   keys: string[] | null,
 ): { all: OwnedMedal[]; shown: OwnedMedal[] } {
   const all = months.flatMap(({ month, medals }) =>
-    medals.map((medal) => ({ key: `${month}|${medal.kind}|${medal.genre ?? ""}`, month, medal })),
+    medals.map((medal) => ({ key: medalKey(month, medal), month, medal })),
   );
   return { all, shown: keys ? all.filter((m) => keys.includes(m.key)) : all.slice(0, 4) };
 }

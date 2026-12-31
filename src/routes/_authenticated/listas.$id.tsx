@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Shell } from "@/components/app/Shell";
 import { Avatar, Poster } from "@/components/app/bits";
 import { ReportButton } from "@/components/app/Safety";
+import { ListVote } from "@/components/app/ListVote";
 import { ListForm, Visibility, type ListValues } from "@/components/app/Lists";
 import { TitleAdder } from "@/components/app/TitleAdder";
 import { meQuery } from "@/lib/db";
@@ -65,6 +66,7 @@ function ListView({ list, isMine }: { list: UserList; isMine: boolean }) {
     Promise.all([
       qc.invalidateQueries({ queryKey: ["list", list.id] }),
       qc.invalidateQueries({ queryKey: ["lists"] }),
+      qc.invalidateQueries({ queryKey: ["list-votes", list.id] }),
     ]);
   const onError = (e: Error) => toast.error(e.message);
   const update = useMutation({
@@ -151,6 +153,7 @@ function ListView({ list, isMine }: { list: UserList; isMine: boolean }) {
                 <Share2 className="h-4 w-4" /> Copiar link
               </button>
             )}
+            {list.is_public && <ListVote listId={list.id} />}
             {!isMine && <ReportButton kind="lista" id={list.id} />}
             {isMine && (
               <>

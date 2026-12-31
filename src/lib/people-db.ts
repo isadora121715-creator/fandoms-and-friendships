@@ -4,7 +4,7 @@
  */
 type Err = { code?: string; message: string } | null;
 type Res = { data: unknown; error: Err; count?: number | null };
-type Q = PromiseLike<Res> & {
+export type Q = PromiseLike<Res> & {
   select: (cols: string, opts?: { count: "exact"; head: boolean }) => Q;
   insert: (rows: unknown) => Q;
   upsert: (rows: unknown, opts?: { onConflict: string }) => Q;
@@ -14,6 +14,8 @@ type Q = PromiseLike<Res> & {
   neq: (col: string, v: unknown) => Q;
   in: (col: string, v: unknown[]) => Q;
   gt: (col: string, v: unknown) => Q;
+  gte: (col: string, v: unknown) => Q;
+  lt: (col: string, v: unknown) => Q;
   is: (col: string, v: null) => Q;
   order: (col: string, o: { ascending: boolean }) => Q;
   limit: (n: number) => Q;
