@@ -22,6 +22,8 @@ import { Route as AuthenticatedModeracaoRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedPrivacidadeRouteImport } from './routes/_authenticated/privacidade'
 import { Route as AuthenticatedSeriesRouteImport } from './routes/_authenticated/series'
+import { Route as AuthenticatedArcadeIndexRouteImport } from './routes/_authenticated/arcade.index'
+import { Route as AuthenticatedArcadeIdRouteImport } from './routes/_authenticated/arcade.$id'
 import { Route as AuthenticatedAtividadeIdRouteImport } from './routes/_authenticated/atividade.$id'
 import { Route as AuthenticatedComunidadesIndexRouteImport } from './routes/_authenticated/comunidades.index'
 import { Route as AuthenticatedComunidadesSlugRouteImport } from './routes/_authenticated/comunidades.$slug'
@@ -110,6 +112,17 @@ const AuthenticatedPrivacidadeRoute =
 const AuthenticatedSeriesRoute = AuthenticatedSeriesRouteImport.update({
   id: '/series',
   path: '/series',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedArcadeIndexRoute =
+  AuthenticatedArcadeIndexRouteImport.update({
+    id: '/arcade/',
+    path: '/arcade/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedArcadeIdRoute = AuthenticatedArcadeIdRouteImport.update({
+  id: '/arcade/$id',
+  path: '/arcade/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAtividadeIdRoute =
@@ -253,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/privacidade': typeof AuthenticatedPrivacidadeRoute
   '/series': typeof AuthenticatedSeriesRoute
+  '/arcade/$id': typeof AuthenticatedArcadeIdRoute
   '/atividade/$id': typeof AuthenticatedAtividadeIdRoute
   '/comunidades/$slug': typeof AuthenticatedComunidadesSlugRoute
   '/grupos/$id': typeof AuthenticatedGruposIdRoute
@@ -268,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/titles': typeof ApiPublicTitlesRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/arcade/': typeof AuthenticatedArcadeIndexRoute
   '/comunidades/': typeof AuthenticatedComunidadesIndexRoute
   '/grupos/': typeof AuthenticatedGruposIndexRoute
   '/mensagens/': typeof AuthenticatedMensagensIndexRoute
@@ -291,6 +306,7 @@ export interface FileRoutesByTo {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/privacidade': typeof AuthenticatedPrivacidadeRoute
   '/series': typeof AuthenticatedSeriesRoute
+  '/arcade/$id': typeof AuthenticatedArcadeIdRoute
   '/atividade/$id': typeof AuthenticatedAtividadeIdRoute
   '/comunidades/$slug': typeof AuthenticatedComunidadesSlugRoute
   '/grupos/$id': typeof AuthenticatedGruposIdRoute
@@ -306,6 +322,7 @@ export interface FileRoutesByTo {
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/titles': typeof ApiPublicTitlesRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/arcade': typeof AuthenticatedArcadeIndexRoute
   '/comunidades': typeof AuthenticatedComunidadesIndexRoute
   '/grupos': typeof AuthenticatedGruposIndexRoute
   '/mensagens': typeof AuthenticatedMensagensIndexRoute
@@ -331,6 +348,7 @@ export interface FileRoutesById {
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/privacidade': typeof AuthenticatedPrivacidadeRoute
   '/_authenticated/series': typeof AuthenticatedSeriesRoute
+  '/_authenticated/arcade/$id': typeof AuthenticatedArcadeIdRoute
   '/_authenticated/atividade/$id': typeof AuthenticatedAtividadeIdRoute
   '/_authenticated/comunidades/$slug': typeof AuthenticatedComunidadesSlugRoute
   '/_authenticated/grupos/$id': typeof AuthenticatedGruposIdRoute
@@ -346,6 +364,7 @@ export interface FileRoutesById {
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/titles': typeof ApiPublicTitlesRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/_authenticated/arcade/': typeof AuthenticatedArcadeIndexRoute
   '/_authenticated/comunidades/': typeof AuthenticatedComunidadesIndexRoute
   '/_authenticated/grupos/': typeof AuthenticatedGruposIndexRoute
   '/_authenticated/mensagens/': typeof AuthenticatedMensagensIndexRoute
@@ -371,6 +390,7 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/privacidade'
     | '/series'
+    | '/arcade/$id'
     | '/atividade/$id'
     | '/comunidades/$slug'
     | '/grupos/$id'
@@ -386,6 +406,7 @@ export interface FileRouteTypes {
     | '/api/public/me'
     | '/api/public/titles'
     | '/api/public/version'
+    | '/arcade/'
     | '/comunidades/'
     | '/grupos/'
     | '/mensagens/'
@@ -409,6 +430,7 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/privacidade'
     | '/series'
+    | '/arcade/$id'
     | '/atividade/$id'
     | '/comunidades/$slug'
     | '/grupos/$id'
@@ -424,6 +446,7 @@ export interface FileRouteTypes {
     | '/api/public/me'
     | '/api/public/titles'
     | '/api/public/version'
+    | '/arcade'
     | '/comunidades'
     | '/grupos'
     | '/mensagens'
@@ -448,6 +471,7 @@ export interface FileRouteTypes {
     | '/_authenticated/perfil'
     | '/_authenticated/privacidade'
     | '/_authenticated/series'
+    | '/_authenticated/arcade/$id'
     | '/_authenticated/atividade/$id'
     | '/_authenticated/comunidades/$slug'
     | '/_authenticated/grupos/$id'
@@ -463,6 +487,7 @@ export interface FileRouteTypes {
     | '/api/public/me'
     | '/api/public/titles'
     | '/api/public/version'
+    | '/_authenticated/arcade/'
     | '/_authenticated/comunidades/'
     | '/_authenticated/grupos/'
     | '/_authenticated/mensagens/'
@@ -578,6 +603,20 @@ declare module '@tanstack/react-router' {
       path: '/series'
       fullPath: '/series'
       preLoaderRoute: typeof AuthenticatedSeriesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/arcade/': {
+      id: '/_authenticated/arcade/'
+      path: '/arcade'
+      fullPath: '/arcade/'
+      preLoaderRoute: typeof AuthenticatedArcadeIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/arcade/$id': {
+      id: '/_authenticated/arcade/$id'
+      path: '/arcade/$id'
+      fullPath: '/arcade/$id'
+      preLoaderRoute: typeof AuthenticatedArcadeIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/atividade/$id': {
@@ -762,6 +801,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedPrivacidadeRoute: typeof AuthenticatedPrivacidadeRoute
   AuthenticatedSeriesRoute: typeof AuthenticatedSeriesRoute
+  AuthenticatedArcadeIdRoute: typeof AuthenticatedArcadeIdRoute
   AuthenticatedAtividadeIdRoute: typeof AuthenticatedAtividadeIdRoute
   AuthenticatedComunidadesSlugRoute: typeof AuthenticatedComunidadesSlugRoute
   AuthenticatedGruposIdRoute: typeof AuthenticatedGruposIdRoute
@@ -771,6 +811,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTierlistNovaRoute: typeof AuthenticatedTierlistNovaRoute
   AuthenticatedTituloIdRoute: typeof AuthenticatedTituloIdRoute
   AuthenticatedUUsernameRoute: typeof AuthenticatedUUsernameRoute
+  AuthenticatedArcadeIndexRoute: typeof AuthenticatedArcadeIndexRoute
   AuthenticatedComunidadesIndexRoute: typeof AuthenticatedComunidadesIndexRoute
   AuthenticatedGruposIndexRoute: typeof AuthenticatedGruposIndexRoute
   AuthenticatedMensagensIndexRoute: typeof AuthenticatedMensagensIndexRoute
@@ -787,6 +828,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedPrivacidadeRoute: AuthenticatedPrivacidadeRoute,
   AuthenticatedSeriesRoute: AuthenticatedSeriesRoute,
+  AuthenticatedArcadeIdRoute: AuthenticatedArcadeIdRoute,
   AuthenticatedAtividadeIdRoute: AuthenticatedAtividadeIdRoute,
   AuthenticatedComunidadesSlugRoute: AuthenticatedComunidadesSlugRoute,
   AuthenticatedGruposIdRoute: AuthenticatedGruposIdRoute,
@@ -796,6 +838,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTierlistNovaRoute: AuthenticatedTierlistNovaRoute,
   AuthenticatedTituloIdRoute: AuthenticatedTituloIdRoute,
   AuthenticatedUUsernameRoute: AuthenticatedUUsernameRoute,
+  AuthenticatedArcadeIndexRoute: AuthenticatedArcadeIndexRoute,
   AuthenticatedComunidadesIndexRoute: AuthenticatedComunidadesIndexRoute,
   AuthenticatedGruposIndexRoute: AuthenticatedGruposIndexRoute,
   AuthenticatedMensagensIndexRoute: AuthenticatedMensagensIndexRoute,

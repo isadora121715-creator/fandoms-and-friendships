@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Home,
   Gamepad2,
+  Joystick,
   Tv,
   Film,
   User,
@@ -16,8 +17,10 @@ import {
 import { useEffect, useMemo, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { meQuery, SEED_MIN_TITLES, titlesQuery } from "@/lib/db";
+import { waitingDuels } from "@/lib/arcade.functions";
 import { seedCatalog, seedReleases } from "@/lib/catalog.functions";
 import { MUSICAL_IDS, RELEASE_DATES } from "@/lib/releases";
+import { cn } from "@/lib/utils";
 import { Avatar } from "./bits";
 import { inboxQuery } from "./Safety";
 import { Footer } from "./Footer";
@@ -33,7 +36,11 @@ const community = [
   { to: "/comunidades", label: "Comunidades", icon: Users },
   { to: "/descobrir", label: "Descobrir", icon: Sparkles },
   { to: "/grupos", label: "Grupos", icon: MessagesSquare },
+  { to: "/arcade", label: "Arcade", icon: Joystick },
 ] as const;
+
+/** Something new behind a menu icon. */
+const Dot = () => <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary" />;
 
 export function Logo() {
   return (
@@ -81,6 +88,15 @@ export function Shell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   useEnsureCatalog();
   const { data: inbox } = useQuery({ ...inboxQuery, enabled: !!me });
+  const { data: duels } = useQuery({
+    queryKey: ["arcade-waiting"],
+    queryFn: () => waitingDuels(),
+    enabled: !!me,
+    staleTime: 60_000,
+  });
+  const alerts: Record<string, string | false> = {
+    "/arcade": !!duels && "Arcade, há desafios para você",
+  };
   const unread = inbox?.conversations.some((c) => c.unread) ?? false;
   async function signOut() {
     await qc.cancelQueries();
@@ -113,10 +129,14 @@ export function Shell({ children }: { children: ReactNode }) {
               <Link
                 key={n.to}
                 to={n.to}
+                aria-label={alerts[n.to] || n.label}
                 className={linkCls}
                 activeProps={{ className: "bg-primary font-semibold !text-primary-foreground" }}
               >
-                <n.icon className="h-4 w-4" />
+                <span className="relative">
+                  <n.icon className="h-4 w-4" />
+                  {alerts[n.to] && <Dot />}
+                </span>
                 <span className="hidden lg:inline">{n.label}</span>
               </Link>
             ))}
@@ -126,11 +146,12 @@ export function Shell({ children }: { children: ReactNode }) {
               <Link
                 key={n.to}
                 to={n.to}
-                aria-label={n.label}
-                className="text-muted-foreground md:hidden"
+                aria-label={alerts[n.to] || n.label}
+                className="relative text-muted-foreground md:hidden"
                 activeProps={{ className: "text-primary" }}
               >
                 <n.icon className="h-5 w-5" />
+                {alerts[n.to] && <Dot />}
               </Link>
             ))}
             <Link
@@ -149,9 +170,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 activeProps={{ className: "text-primary" }}
               >
                 <Mail className="h-5 w-5 md:h-4 md:w-4" />
-                {unread && (
-                  <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary" />
-                )}
+                {unread && <Dot />}
               </Link>
             )}
             <AppearanceMenu />
