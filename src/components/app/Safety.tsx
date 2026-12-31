@@ -41,6 +41,8 @@ const WHAT: Record<ReportKind, string> = {
   tierlist: "tier list",
   tiercoment: "comentário",
   ativcoment: "comentário",
+  diario: "diário",
+  capitulo: "capítulo",
 };
 
 export function ReportDialog({

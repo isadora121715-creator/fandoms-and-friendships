@@ -5,7 +5,7 @@ import { dayOf } from "./universe";
 
 /** Rules of the activity feed, without database access. */
 export type ActivityKind =
-  "comecou" | "concluiu" | "episodio" | "tierlist" | "lista" | "medalha" | "comum";
+  "comecou" | "concluiu" | "episodio" | "tierlist" | "lista" | "medalha" | "comum" | "capitulo";
 export const ACTIVITY_GROUPS = [
   {
     id: "biblioteca",
@@ -17,6 +17,11 @@ export const ACTIVITY_GROUPS = [
     id: "listas",
     name: "Listas e tier lists",
     help: "Quando você publica uma. Lista particular nunca aparece.",
+  },
+  {
+    id: "diarios",
+    name: "Diários",
+    help: "Quando você publica um capítulo. Diário privado nunca aparece.",
   },
   { id: "medalhas", name: "Medalhas", help: "Quando você ganha medalhas na competição do mês." },
   {
@@ -34,6 +39,7 @@ export const GROUP_OF: Record<ActivityKind, ActivityGroup> = {
   lista: "listas",
   medalha: "medalhas",
   comum: "comum",
+  capitulo: "diarios",
 };
 export type ActivitySettings = { hidden: ActivityGroup[]; episode_rating: boolean };
 export const DEFAULT_ACTIVITY_SETTINGS: ActivitySettings = { hidden: [], episode_rating: false };
@@ -52,6 +58,14 @@ export type FeedActivity = {
   /** Of the episode, only when its owner lets it show. */
   episodeRating: number | null;
   medals: Medal[];
+  /** Of a public diary. `image` is the first capture. */
+  chapter: {
+    id: string;
+    name: string;
+    body: string;
+    image: string | null;
+    diary: { id: string; name: string };
+  } | null;
   month: string | null;
   /** How the title is in the person's library now. */
   entry: { status: string | null; platform: string | null; rating: number | null } | null;
@@ -68,6 +82,8 @@ export type ActivityRow = {
   user_id: string;
   friend_id: string | null;
   kind: ActivityKind;
+  /** What it is about; the chapter's id in "capitulo". */
+  ref: string;
   created_at: string;
   data: { season?: number; episode?: number; rating?: number; month?: string; medals?: Medal[] };
   person: Person | null;
@@ -75,6 +91,14 @@ export type ActivityRow = {
   titles: Title | null;
   lists: { id: string; name: string; is_public: boolean; list_items: { count: number }[] } | null;
   tier_lists: { id: string; name: string; format: string } | null;
+  /** Filled by withChapters. */
+  chapter?: {
+    id: string;
+    name: string;
+    body: string;
+    images: string[];
+    diaries: { id: string; user_id: string; name: string; is_public: boolean } | null;
+  } | null;
   activity_likes: { user_id: string }[];
   activity_comments: { count: number }[];
 };
@@ -87,6 +111,8 @@ export type Viewer = {
   off: Set<string>;
 };
 
+const excerpt = (s: string, max = 280) => (s.length > max ? `${s.slice(0, max).trimEnd()}…` : s);
+
 /** Turns a stored activity into what this viewer may see, or null when they may not see it. */
 export function visibleActivity(r: ActivityRow, v: Viewer): FeedActivity | null {
   const group = GROUP_OF[r.kind];
@@ -97,6 +123,9 @@ export function visibleActivity(r: ActivityRow, v: Viewer): FeedActivity | null 
   if (group === "biblioteca" && !r.titles) return null;
   if (r.kind === "episodio" && !r.titles) return null;
   if (r.kind === "tierlist" && !r.tier_lists) return null;
+  const diary = r.chapter?.diaries;
+  if (r.kind === "capitulo" && (!r.titles || !diary?.is_public || diary.user_id !== r.user_id))
+    return null;
   const count = r.lists?.list_items[0]?.count ?? 0;
   if (r.kind === "lista" && (!r.lists?.is_public || count === 0)) return null;
   const medals = r.data.medals ?? [];
@@ -115,6 +144,16 @@ export function visibleActivity(r: ActivityRow, v: Viewer): FeedActivity | null 
     episode: r.data.episode ?? null,
     episodeRating: showRating && r.data.rating != null ? Number(r.data.rating) : null,
     medals,
+    chapter:
+      r.chapter && diary
+        ? {
+            id: r.chapter.id,
+            name: r.chapter.name,
+            body: excerpt(r.chapter.body),
+            image: r.chapter.images[0] ?? null,
+            diary: { id: diary.id, name: diary.name },
+          }
+        : null,
     month: r.data.month ?? null,
     entry: null,
     likes: r.activity_likes.length,
@@ -175,6 +214,8 @@ export function headline(a: FeedActivity, meId: string): string {
       return a.medals.length === 1
         ? "Conquistou uma medalha!"
         : `Conquistou ${a.medals.length} medalhas!`;
+    case "capitulo":
+      return "Publicou um capítulo do diário!";
     case "comum":
       return a.friend?.id === meId
         ? "Vocês têm um novo título em comum!"

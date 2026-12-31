@@ -39,6 +39,7 @@ const row = (kind: ActivityKind, more: Partial<ActivityRow> = {}): ActivityRow =
   user_id: "ana",
   friend_id: null,
   kind,
+  ref: "",
   created_at: "2026-12-20T12:00:00Z",
   data: {},
   person: person("ana"),

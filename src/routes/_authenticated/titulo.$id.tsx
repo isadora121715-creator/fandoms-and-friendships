@@ -11,6 +11,7 @@ import { SeriesCharacters, SeriesEpisodes, TimesWatched } from "@/components/app
 import { FILM_SLOT, saveWatchCount, useFilmWatches, useWatchSupport } from "@/lib/watch";
 import { FilmCast } from "@/components/app/FilmCast";
 import { AddToList, useListsSupport } from "@/components/app/Lists";
+import { TitleDiaries, useDiarySupport } from "@/components/app/Diary";
 import { TitleTierLists } from "@/components/app/TierLists";
 import { enrichTitle } from "@/lib/catalog.functions";
 import { setWallpaper, useWallpaper } from "@/lib/prefs";
@@ -43,7 +44,7 @@ export const Route = createFileRoute("/_authenticated/titulo/$id")({
   component: TitlePage,
 });
 
-type Tab = "sobre" | "episodios" | "elenco" | "resenha" | "comunidade";
+type Tab = "sobre" | "episodios" | "elenco" | "resenha" | "diario" | "comunidade";
 
 function TitlePage() {
   const { id } = Route.useParams();
@@ -60,6 +61,7 @@ function TitlePage() {
   const [spoiler, setSpoiler] = useState(false);
   const [rec, setRec] = useState(false);
   const hasLists = useListsSupport(me.id);
+  const hasDiaries = useDiarySupport(id);
   const [listing, setListing] = useState(false);
   const wallpaper = useWallpaper();
   const [tab, setTab] = useState<Tab>("sobre");
@@ -161,6 +163,7 @@ function TitlePage() {
     ...(kind === "filme" ? [{ k: "elenco" as const, l: "Elenco" }] : []),
     ...(kind === "serie" ? [{ k: "episodios" as const, l: "Episódios" }] : []),
     { k: "resenha", l: "Sua resenha" },
+    ...(hasDiaries ? [{ k: "diario" as const, l: "Diário" }] : []),
     { k: "comunidade", l: `Comunidade${posts?.length ? ` (${posts.length})` : ""}` },
   ];
   const details: [string, string][] = [
@@ -433,6 +436,8 @@ function TitlePage() {
             </div>
           </form>
         )}
+
+        {tab === "diario" && <TitleDiaries title={t} meId={me.id} />}
 
         {tab === "comunidade" && (
           <div className="space-y-3">

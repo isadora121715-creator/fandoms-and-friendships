@@ -12,6 +12,7 @@ import {
   type FeedActivity,
   type Viewer,
 } from "./activity";
+import { signShots, withChapters } from "./diary-db";
 import {
   blockedWith,
   check,
@@ -34,7 +35,7 @@ const uuid = z.string().uuid();
 const RECENT = 250;
 const MAX_ITEMS = 60;
 const COLS =
-  "id, user_id, friend_id, kind, created_at, data, titles(*), " +
+  "id, user_id, friend_id, kind, ref, created_at, data, titles(*), " +
   `person:profiles!activities_user_id_fkey(${PERSON}), ` +
   `friend:profiles!activities_friend_id_fkey(${PERSON}), ` +
   "lists(id, name, is_public, list_items(count)), tier_lists(id, name, format), " +
@@ -63,7 +64,20 @@ async function viewerOf(from: From, me: string, rows: ActivityRow[]): Promise<Vi
   };
 }
 
-/** Adds how each title is in its owner's library now. */
+/** Turns the path of each chapter's capture into a link that works. */
+async function withShots(list: FeedActivity[]): Promise<FeedActivity[]> {
+  const links = await signShots(list.flatMap((a) => a.chapter?.image ?? []));
+  return list.map((a) =>
+    a.chapter?.image
+      ? { ...a, chapter: { ...a.chapter, image: links.get(a.chapter.image) ?? null } }
+      : a,
+  );
+}
+
+/** Adds how each title is in its owner's library now, and the captures. */
+async function ready(from: From, list: FeedActivity[]): Promise<FeedActivity[]> {
+  return withEntries(from, await withShots(list));
+}
 async function withEntries(from: From, list: FeedActivity[]): Promise<FeedActivity[]> {
   const about = list.filter((a) => a.kind === "comecou" || a.kind === "concluiu");
   if (!about.length) return list;
@@ -132,9 +146,10 @@ export const activityFeed = createServerFn({ method: "POST" })
       );
     }
     if (!rows.length) return { supported: true, items: [] };
+    rows = await withChapters(from, rows);
     const viewer = await viewerOf(from, me, rows);
     const items = thin(rows.flatMap((x) => visibleActivity(x, viewer) ?? [])).slice(0, MAX_ITEMS);
-    return { supported: true, items: await withEntries(from, items) };
+    return { supported: true, items: await ready(from, items) };
   });
 
 /** One activity, or null when it doesn't exist or this person can't see it. */
@@ -142,7 +157,28 @@ async function findActivity(from: From, me: string, id: string): Promise<FeedAct
   const r = await from("activities").select(COLS).eq("id", id).maybeSingle();
   if (missing(r.error)) return null;
   const row = check<ActivityRow | null>(r);
-  return row ? visibleActivity(row, await viewerOf(from, me, [row])) : null;
+  if (!row) return null;
+  const [full] = await withChapters(from, [row]);
+  return visibleActivity(full!, await viewerOf(from, me, [row]));
+}
+
+/** The feed cards of these chapters, by chapter, leaving out what this person can't see there. */
+export async function chapterActivities(from: From, me: string, owner: string, ids: string[]) {
+  const found = new Map<string, FeedActivity>();
+  if (!ids.length) return found;
+  const r = await from("activities")
+    .select(COLS)
+    .eq("user_id", owner)
+    .eq("kind", "capitulo")
+    .in("ref", ids);
+  const rows = await withChapters(from, rowsOrNone<ActivityRow>(r));
+  if (!rows.length) return found;
+  const viewer = await viewerOf(from, me, rows);
+  for (const x of rows) {
+    const a = visibleActivity(x, viewer);
+    if (a) found.set(x.ref, a);
+  }
+  return found;
 }
 async function requireActivity(from: From, me: string, id: string) {
   if (!(await findActivity(from, me, id)))
@@ -157,7 +193,7 @@ export const activityDetail = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<FeedActivity | null> => {
     const from = await openDb();
     const a = await findActivity(from, context.userId, data.id);
-    return a ? (await withEntries(from, [a]))[0]! : null;
+    return a ? (await ready(from, [a]))[0]! : null;
   });
 
 export const likeActivity = createServerFn({ method: "POST" })
@@ -210,12 +246,15 @@ export const savedActivities = createServerFn({ method: "POST" })
       .limit(100);
     const ids = rowsOrNone<{ activity_id: string }>(r).map((s) => s.activity_id);
     if (!ids.length) return [];
-    const rows = check<ActivityRow[]>(await from("activities").select(COLS).in("id", ids));
+    const rows = await withChapters(
+      from,
+      check<ActivityRow[]>(await from("activities").select(COLS).in("id", ids)),
+    );
     const viewer = await viewerOf(from, context.userId, rows);
     const items = rows
       .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
       .flatMap((x) => visibleActivity(x, viewer) ?? []);
-    return withEntries(from, items);
+    return ready(from, items);
   });
 
 /** Takes one of your activities out of the feed. Your library and lists stay as they are. */

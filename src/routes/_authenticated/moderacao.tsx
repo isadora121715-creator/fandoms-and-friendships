@@ -28,6 +28,8 @@ const KIND: Record<Report["kind"], string> = {
   tierlist: "Tier list",
   tiercoment: "Comentário de tier list",
   ativcoment: "Comentário de atividade",
+  diario: "Diário",
+  capitulo: "Capítulo de diário",
 };
 
 function Moderation() {
@@ -87,7 +89,7 @@ function Moderation() {
                 >
                   Encerrar sem apagar
                 </button>
-                {r.kind !== "perfil" && r.kind !== "lista" && (
+                {r.kind !== "perfil" && r.kind !== "lista" && r.kind !== "diario" && (
                   <button
                     disabled={resolve.isPending}
                     onClick={() => {

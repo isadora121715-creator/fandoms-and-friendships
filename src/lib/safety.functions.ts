@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { dropShots } from "./diary-db";
 import {
   check,
   hiddenFrom,
@@ -167,6 +168,8 @@ const kinds = [
   "tierlist",
   "tiercoment",
   "ativcoment",
+  "diario",
+  "capitulo",
 ] as const;
 export type ReportKind = (typeof kinds)[number];
 
@@ -179,6 +182,7 @@ const TABLE: Partial<Record<ReportKind, string>> = {
   tierlist: "tier_lists",
   tiercoment: "tier_list_comments",
   ativcoment: "activity_comments",
+  capitulo: "diary_chapters",
 };
 
 /** Finds the reported item, checking that the reporter can really see private messages. */
@@ -213,6 +217,27 @@ async function findTarget(from: From, kind: ReportKind, id: string, me: string) 
     if (!l) throw gone;
     const names = l.rows.flatMap((r) => r.items.map((i) => i.name));
     return { owner: l.user_id, text: `${l.name}\n${names.join(", ")}` };
+  }
+  if (kind === "diario" || kind === "capitulo") {
+    type D = { user_id: string; name: string; subtitle: string; is_public: boolean };
+    const cols = "user_id, name, subtitle, is_public";
+    const chapter =
+      kind === "capitulo"
+        ? check<{ name: string; body: string; images: string[]; diaries: D | null } | null>(
+            await from("diary_chapters")
+              .select(`name, body, images, diaries(${cols})`)
+              .eq("id", id)
+              .maybeSingle(),
+          )
+        : null;
+    const d =
+      kind === "capitulo"
+        ? chapter?.diaries
+        : check<D | null>(await from("diaries").select(cols).eq("id", id).maybeSingle());
+    if (!d?.is_public) throw gone;
+    if (!chapter) return { owner: d.user_id, text: `${d.name}\n${d.subtitle}` };
+    const shots = chapter.images.length ? `[${chapter.images.length} capturas]\n` : "";
+    return { owner: d.user_id, text: `${d.name}: ${chapter.name}\n${shots}${chapter.body}` };
   }
   const row = check<{
     user_id: string;
@@ -359,7 +384,14 @@ export const resolveReport = createServerFn({ method: "POST" })
       const table = TABLE[r.kind];
       const target = r.target_id ?? r.post_id;
       if (!table || !target) throw new Error("Este item não pode ser apagado por aqui.");
+      const shots =
+        r.kind === "capitulo"
+          ? check<{ images: string[] } | null>(
+              await from(table).select("images").eq("id", target).maybeSingle(),
+            )?.images
+          : undefined;
       check(await from(table).delete().eq("id", target));
+      await dropShots(shots ?? []);
     }
     check(
       await from("content_reports")

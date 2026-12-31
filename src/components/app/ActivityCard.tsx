@@ -86,6 +86,35 @@ function Details({ a }: { a: FeedActivity }) {
         )}
       </Link>
     );
+  if (a.kind === "capitulo" && a.chapter)
+    return (
+      <Link
+        to="/diarios/$id"
+        params={{ id: a.chapter.diary.id }}
+        className="mt-3 block overflow-hidden rounded-lg bg-muted"
+      >
+        {a.chapter.image && (
+          <img
+            src={a.chapter.image}
+            alt=""
+            loading="lazy"
+            className="max-h-72 w-full object-cover"
+          />
+        )}
+        <span className="block px-4 py-3">
+          <span className="block text-sm text-muted-foreground">
+            {a.chapter.diary.name}
+            {a.title && ` · ${a.title.name}`}
+          </span>
+          <b className="block break-words text-lg leading-tight">{a.chapter.name}</b>
+          {a.chapter.body && (
+            <span className="mt-1 block whitespace-pre-wrap break-words text-sm">
+              {a.chapter.body}
+            </span>
+          )}
+        </span>
+      </Link>
+    );
   const t = a.title;
   if (!t) return null;
   const status = a.entry?.status;
@@ -328,7 +357,9 @@ export function ActivityCard({
       ? ({ kind: "lista", id: a.list.id } as const)
       : a.kind === "tierlist" && a.tier
         ? ({ kind: "tierlist", id: a.tier.id } as const)
-        : ({ kind: "perfil", id: a.user.id } as const);
+        : a.kind === "capitulo" && a.chapter
+          ? ({ kind: "capitulo", id: a.chapter.id } as const)
+          : ({ kind: "perfil", id: a.user.id } as const);
 
   return (
     <article className="rounded-xl border border-border bg-card p-4">

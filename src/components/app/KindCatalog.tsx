@@ -4,6 +4,7 @@ import { titlesQuery, kindPlural, type Kind } from "@/lib/db";
 import { RELEASES_SHELF } from "@/lib/releases";
 import { buildShelves, matchTitles } from "@/lib/shelves";
 import { useNewSeasons } from "@/lib/tvmaze";
+import { DiaryLink } from "./Diary";
 import { Shell } from "./Shell";
 import { ClerkTip, ResultShelf, Shelf, StoreButton, StoreFront, useClerk } from "./Locadora";
 import { AddToGenre, useSortedShelves } from "./GenreShelf";
@@ -79,6 +80,7 @@ export function KindCatalog({ kind }: { kind: Kind }) {
         ))}
       </StoreFront>
       <ClerkTip clerk={clerk} />
+      {kind === "jogo" && <DiaryLink />}
 
       <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto sm:flex-wrap">
         {[null, ...(hasReleases ? [RELEASES_SHELF] : []), ...genres].map((g) => (

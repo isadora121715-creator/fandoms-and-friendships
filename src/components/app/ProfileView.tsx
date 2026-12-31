@@ -20,6 +20,7 @@ import { AvatarPicker } from "./AvatarPicker";
 import { FavoriteShelves, LibraryShelf } from "./ProfileShelves";
 import { ProfileMedals, useProfileMedals } from "./Medals";
 import { ProfileLists, useListsSupport } from "./Lists";
+import { ProfileDiaries, useHasDiaries } from "./Diary";
 import { ProfileTierLists, useTierSupport } from "./TierLists";
 import { BlockedNotice, PersonActions, useProfileAccess } from "./Safety";
 import { ActivityCard, savedActivitiesQuery } from "./ActivityCard";
@@ -37,13 +38,22 @@ import { chosenMedals, DEFAULT_STYLE, inProgress } from "@/lib/universe";
 import { FollowButton, FollowLists, FollowsYou, type FollowTab } from "./Follow";
 
 type Tab =
-  Kind | "medalhas" | "estatisticas" | "atividades" | "tier" | "listas" | "posts" | "salvos";
+  | Kind
+  | "medalhas"
+  | "estatisticas"
+  | "atividades"
+  | "tier"
+  | "diarios"
+  | "listas"
+  | "posts"
+  | "salvos";
 const tabs: { k: Tab; l: string; own?: boolean }[] = [
   { k: "jogo", l: "Jogos" },
   { k: "serie", l: "Séries" },
   { k: "filme", l: "Filmes" },
   { k: "medalhas", l: "Medalhas" },
   { k: "tier", l: "Tier lists" },
+  { k: "diarios", l: "Diários" },
   { k: "listas", l: "Listas" },
   { k: "posts", l: "Publicações" },
   { k: "estatisticas", l: "Estatísticas" },
@@ -83,6 +93,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   const hasLists = useListsSupport(p?.id ?? "");
   const medals = useProfileMedals(p?.id ?? "");
   const hasTiers = useTierSupport(p?.id ?? "");
+  const hasDiaries = useHasDiaries(p?.id ?? "", isMe);
   const access = useProfileAccess(p && !isMe ? p.id : null);
 
   if (isLoading) return <p className="text-muted-foreground">Carregando…</p>;
@@ -100,6 +111,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
       (!t.own || isMe) &&
       ((t.k !== "jogo" && t.k !== "serie" && t.k !== "filme") || style.shelves.includes(t.k)) &&
       (t.k !== "listas" || hasLists) &&
+      (t.k !== "diarios" || hasDiaries) &&
       (t.k !== "medalhas" || medals.length > 0) &&
       (t.k !== "tier" || hasTiers) &&
       (t.k !== "atividades" || isMe || !style.hideActivity),
@@ -309,6 +321,8 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
         <ProfileMedals months={medals} />
       ) : current === "tier" ? (
         <ProfileTierLists userId={p.id} isMe={isMe} />
+      ) : current === "diarios" ? (
+        <ProfileDiaries key={p.id} userId={p.id} isMe={isMe} />
       ) : current === "listas" ? (
         <ProfileLists userId={p.id} isMe={isMe} />
       ) : current === "estatisticas" ? (
