@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { STORE_VIEWS, type StoreView } from "./store-views";
 
 /**
  * Per-device appearance preferences (theme + wallpaper), kept in localStorage.
@@ -107,6 +108,18 @@ export function useWallpaperStrength(): number {
   );
   const n = Number(v);
   return v !== null && Number.isFinite(n) ? n : 45;
+}
+
+const VIEW_KEY = "lorebox_store_view";
+/** How the store pages are laid out in this browser. */
+export const setStoreView = (view: StoreView) => write(VIEW_KEY, view);
+export function useStoreView(): StoreView {
+  const v = useSyncExternalStore(
+    subscribe,
+    () => read(VIEW_KEY),
+    () => null,
+  );
+  return v && v in STORE_VIEWS ? (v as StoreView) : "locadora";
 }
 
 /** Shrinks a picked image to at most 1920px and re-encodes it as JPEG (keeps storage small). */

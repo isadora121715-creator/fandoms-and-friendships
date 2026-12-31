@@ -43,7 +43,8 @@ export const saveUniverse = createServerFn({ method: "POST" })
     const from = await openDb();
     const before = await load(from, context.userId);
     if (missing(before.error)) throw new Error("A personalização ainda não foi ligada no banco.");
-    let photo = photoOf(check<Stored>(before));
+    const old = check<Stored>(before);
+    let photo = photoOf(old);
     let clean = async () => {};
     if (data.photo) {
       const { type, bytes } = decodeDataUrl(data.photo);
@@ -67,7 +68,12 @@ export const saveUniverse = createServerFn({ method: "POST" })
       await from("profile_styles").upsert(
         {
           user_id: context.userId,
-          data: { ...data.style, photo },
+          // The store clerk is kept in the same place (clerk.functions.ts).
+          data: {
+            ...data.style,
+            photo,
+            ...(old?.data["clerk"] ? { clerk: old.data["clerk"] } : {}),
+          },
           updated_at: new Date().toISOString(),
         },
         { onConflict: "user_id" },

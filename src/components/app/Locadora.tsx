@@ -8,10 +8,14 @@ import { kindLabel, titlesQuery, type Kind, type Profile, type Title } from "@/l
 import { RELEASES_SHELF, seasonBadge, type Seasons } from "@/lib/releases";
 import { buildShelves, matchTitles } from "@/lib/shelves";
 import { useNewSeasons } from "@/lib/tvmaze";
+import { useStoreView } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 import { Avatar, CoverArt, CoverImage } from "./bits";
+import { ClerkTip, useMyClerk } from "./Clerk";
+import { ClerkFace } from "./ClerkFace";
 import { AddToGenre, EditGenre, useSortedShelves } from "./GenreShelf";
 import { ListCard } from "./Lists";
+import { StoreTitles, ViewSwitch } from "./StoreViews";
 import { WebSearch } from "./WebSearch";
 
 const AISLES: { k: Kind | "all"; l: string }[] = [
@@ -220,6 +224,7 @@ export function StoreFront({
   clerk: Clerk;
   children?: ReactNode;
 }) {
+  const { clerk: who } = useMyClerk();
   return (
     <div className="overflow-hidden rounded-xl">
       <div aria-hidden className="store-awning h-8" />
@@ -253,90 +258,14 @@ export function StoreFront({
             onClick={clerk.toggle}
             disabled={!clerk.canAsk}
             aria-expanded={clerk.open}
-            className="shrink-0 self-start py-1.5 text-sm font-semibold underline underline-offset-4 disabled:opacity-60"
+            className="flex shrink-0 items-center gap-2 self-start text-sm font-semibold underline underline-offset-4 disabled:opacity-60"
           >
-            Pedir dica ao balconista
+            <ClerkFace c={who} size={32} />
+            {who.name ? `Pedir dica para ${who.name}` : "Pedir dica ao balconista"}
           </button>
         </div>
       </div>
     </div>
-  );
-}
-
-/** The counter: choose a genre, or all of them, and get a tip. */
-export function ClerkTip({ clerk }: { clerk: Clerk }) {
-  const { tip, chosen } = clerk;
-  if (!clerk.open || !clerk.canAsk) return null;
-  return (
-    <section
-      aria-label="Dica do balconista"
-      className="mt-4 rounded-xl border border-border bg-card p-4"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="font-bold">Que gênero você quer ver na dica?</h2>
-        <button
-          onClick={clerk.dismiss}
-          aria-label="Fechar dica"
-          className="-mt-1 grid h-8 w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-      <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto sm:flex-wrap">
-        {[null, ...clerk.genres].map((g) => (
-          <button
-            key={g ?? "todos"}
-            onClick={() => clerk.ask(g)}
-            aria-pressed={chosen === g}
-            className={cn(
-              "shrink-0 rounded-md px-3 py-1.5 text-sm",
-              chosen === g
-                ? "bg-brand font-semibold text-primary-foreground"
-                : "border border-border hover:border-primary",
-            )}
-          >
-            {g ?? "Todos"}
-          </button>
-        ))}
-      </div>
-      <div aria-live="polite">
-        {tip && (
-          <div className="mt-4 flex gap-4 border-t border-border pt-4">
-            <div className="relative aspect-[2/3] w-20 shrink-0 self-start overflow-hidden rounded-sm">
-              <CoverArt id={tip.id} kind={tip.kind as Kind} hue={tip.hue} />
-              <CoverImage id={tip.id} alt="" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-muted-foreground">
-                O balconista indica{chosen ? ` em ${chosen}` : ""}
-              </p>
-              <p className="font-display text-lg font-bold leading-tight">{tip.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {[kindLabel[tip.kind as Kind], ...tip.genres.slice(0, 3)].join(" · ")}
-              </p>
-              <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{tip.synopsis}</p>
-              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
-                <Link
-                  to="/titulo/$id"
-                  params={{ id: tip.id }}
-                  className="underline underline-offset-4"
-                >
-                  Ver a caixinha
-                </Link>
-                {clerk.hasMore && (
-                  <button
-                    onClick={() => clerk.ask(chosen ?? null)}
-                    className="text-left underline underline-offset-4"
-                  >
-                    Pedir outra dica
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
   );
 }
 
@@ -419,6 +348,7 @@ export function Locadora() {
   const { data: titles, isLoading, isError } = useQuery(titlesQuery);
   useSortedShelves(titles);
   const seasons = useNewSeasons(titles);
+  const view = useStoreView();
   const ql = q.trim().toLowerCase();
   const plus = (g: string) => <AddToGenre genre={g} kind={k === "all" ? undefined : k} />;
   const { data: people } = useQuery({
@@ -450,6 +380,13 @@ export function Locadora() {
   const browsing = !ql && !genre;
   const found = browsing ? [] : matchTitles(inAisle, ql, genre, seasons);
 
+  const genres = useMemo(() => {
+    const all = [...new Set(inAisle.flatMap((t) => t.genres))].sort((a, b) =>
+      a.localeCompare(b, "pt-BR"),
+    );
+    return shelves.some((s) => s.genre === RELEASES_SHELF) ? [RELEASES_SHELF, ...all] : all;
+  }, [inAisle, shelves]);
+
   function changeAisle(next: Kind | "all") {
     setK(next);
     setGenre(null);
@@ -473,7 +410,8 @@ export function Locadora() {
         ))}
       </StoreFront>
 
-      <ClerkTip clerk={clerk} />
+      <ClerkTip clerk={clerk} pool={inAisle} />
+      <ViewSwitch />
 
       {ql.length >= 2 && people && people.length > 0 && (
         <section className="mt-6">
@@ -503,7 +441,17 @@ export function Locadora() {
         </p>
       )}
 
-      {browsing &&
+      {view !== "locadora" && titles && (browsing || found.length > 0) && (
+        <StoreTitles
+          titles={browsing ? inAisle : found}
+          view={view}
+          genres={genres}
+          genre={genre}
+          onGenre={setGenre}
+        />
+      )}
+      {view === "locadora" &&
+        browsing &&
         shelves.map((s) => (
           <Shelf
             key={`${k}-${s.name}`}
@@ -516,7 +464,7 @@ export function Locadora() {
           />
         ))}
 
-      {!browsing && found.length > 0 && (
+      {view === "locadora" && !browsing && found.length > 0 && (
         <ResultShelf
           name={genre ?? "Resultados"}
           titles={found}

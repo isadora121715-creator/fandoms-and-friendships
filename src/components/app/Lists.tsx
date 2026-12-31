@@ -7,6 +7,7 @@ import { createList, profileLists, setListItem, type UserList } from "@/lib/list
 import { cn } from "@/lib/utils";
 import { CoverImage } from "./bits";
 
+export { useLists as useMyLists };
 function useLists(userId: string) {
   return useQuery({
     queryKey: ["lists", userId],

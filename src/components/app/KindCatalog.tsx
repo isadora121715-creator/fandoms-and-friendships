@@ -3,10 +3,13 @@ import { useMemo, useState } from "react";
 import { titlesQuery, kindPlural, type Kind } from "@/lib/db";
 import { RELEASES_SHELF } from "@/lib/releases";
 import { buildShelves, matchTitles } from "@/lib/shelves";
+import { useStoreView } from "@/lib/prefs";
 import { useNewSeasons } from "@/lib/tvmaze";
 import { DiaryLink } from "./Diary";
 import { Shell } from "./Shell";
-import { ClerkTip, ResultShelf, Shelf, StoreButton, StoreFront, useClerk } from "./Locadora";
+import { ClerkTip } from "./Clerk";
+import { StoreTitles, ViewSwitch } from "./StoreViews";
+import { ResultShelf, Shelf, StoreButton, StoreFront, useClerk } from "./Locadora";
 import { AddToGenre, useSortedShelves } from "./GenreShelf";
 import { WebSearch } from "./WebSearch";
 
@@ -52,6 +55,7 @@ export function KindCatalog({ kind }: { kind: Kind }) {
     () => ofKind.filter((t) => !extra || t.info.endsWith(extra)),
     [ofKind, extra],
   );
+  const view = useStoreView();
   const clerk = useClerk(inStore);
   const shelves = useMemo(() => buildShelves(ofKind, seasons), [ofKind, seasons]);
   const hasReleases = shelves.some((s) => s.genre === RELEASES_SHELF);
@@ -79,8 +83,9 @@ export function KindCatalog({ kind }: { kind: Kind }) {
           </StoreButton>
         ))}
       </StoreFront>
-      <ClerkTip clerk={clerk} />
+      <ClerkTip clerk={clerk} pool={inStore} />
       {kind === "jogo" && <DiaryLink />}
+      <ViewSwitch />
 
       <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto sm:flex-wrap">
         {[null, ...(hasReleases ? [RELEASES_SHELF] : []), ...genres].map((g) => (
@@ -101,7 +106,11 @@ export function KindCatalog({ kind }: { kind: Kind }) {
           Não deu para carregar o catálogo. Atualize a página para tentar de novo.
         </p>
       )}
-      {browsing &&
+      {view !== "locadora" && titles && (browsing || found.length > 0) && (
+        <StoreTitles titles={browsing ? ofKind : found} view={view} />
+      )}
+      {view === "locadora" &&
+        browsing &&
         shelves.map((s) => (
           <Shelf
             key={s.name}
@@ -118,7 +127,7 @@ export function KindCatalog({ kind }: { kind: Kind }) {
               : {})}
           />
         ))}
-      {!browsing && found.length > 0 && (
+      {view === "locadora" && !browsing && found.length > 0 && (
         <ResultShelf
           name={genre ?? extra ?? "Resultados"}
           titles={found}
