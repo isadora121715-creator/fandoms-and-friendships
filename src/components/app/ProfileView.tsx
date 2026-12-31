@@ -1,7 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Camera, Lock, Palette, Pencil, Share2, ShieldCheck, X } from "lucide-react";
+import {
+  Camera,
+  GitCompareArrows,
+  Lock,
+  Palette,
+  Pencil,
+  Share2,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -20,6 +29,7 @@ import { AvatarPicker } from "./AvatarPicker";
 import { FavoriteShelves, LibraryShelf } from "./ProfileShelves";
 import { ProfileMedals, useProfileMedals } from "./Medals";
 import { ProfileLists, useListsSupport } from "./Lists";
+import { OurLore } from "./OurLore";
 import { ProfileDiaries, useHasDiaries } from "./Diary";
 import { ProfileTierLists, useTierSupport } from "./TierLists";
 import { BlockedNotice, PersonActions, useProfileAccess } from "./Safety";
@@ -76,6 +86,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
   const { data: universe } = useUniverse(p?.id ?? "");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [card, setCard] = useState(false);
+  const [lore, setLore] = useState(false);
   const { data: saved } = useQuery({
     ...savedPostsQuery(me.id),
     enabled: isMe && tab === "salvos",
@@ -89,6 +100,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
     setLists(null);
     setDraft(null);
     setCard(false);
+    setLore(false);
   }, [username]);
   const hasLists = useListsSupport(p?.id ?? "");
   const medals = useProfileMedals(p?.id ?? "");
@@ -198,7 +210,17 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
               </Link>
             </div>
           ) : (
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {!access?.hidden && (
+                <button
+                  type="button"
+                  aria-expanded={lore}
+                  onClick={() => setLore(!lore)}
+                  className="flex items-center gap-1.5 rounded-full border border-primary px-3 py-1.5 text-xs font-semibold text-primary"
+                >
+                  <GitCompareArrows className="h-3.5 w-3.5" /> Nosso Lore
+                </button>
+              )}
               <FollowButton meId={me.id} p={p} />
               <PersonActions p={p} />
             </div>
@@ -256,6 +278,9 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
           photo={photo}
           onClose={() => setCard(false)}
         />
+      )}
+      {lore && !isMe && !access?.hidden && (
+        <OurLore key={p.id} me={me} p={p} lib={lib} onClose={() => setLore(false)} />
       )}
       {lists && (
         <FollowLists userId={p.id} meId={me.id} tab={lists} onClose={() => setLists(null)} />

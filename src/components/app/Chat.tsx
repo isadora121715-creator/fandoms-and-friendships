@@ -124,13 +124,16 @@ export function ChatComposer({
   send: deliver,
   onSent,
   placeholder,
+  draft,
 }: {
   send: (m: { body: string; titleId: string | null }) => Promise<unknown>;
   onSent: () => void;
   placeholder: string;
+  /** What the box starts with. Nothing is sent until the person sends it. */
+  draft?: { text: string; title: { id: string; name: string } } | undefined;
 }) {
-  const [text, setText] = useState("");
-  const [title, setTitle] = useState<{ id: string; name: string } | null>(null);
+  const [text, setText] = useState(draft?.text ?? "");
+  const [title, setTitle] = useState<{ id: string; name: string } | null>(draft?.title ?? null);
   const [picking, setPicking] = useState(false);
   const [q, setQ] = useState("");
   const { data: titles } = useQuery({ ...titlesQuery, enabled: picking });
@@ -239,7 +242,7 @@ export function ChatComposer({
               if (text.trim() || title) send.mutate();
             }
           }}
-          rows={1}
+          rows={draft ? 3 : 1}
           maxLength={2000}
           placeholder={placeholder}
           aria-label={placeholder}

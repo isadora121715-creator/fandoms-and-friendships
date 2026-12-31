@@ -6,10 +6,14 @@ import { Shell } from "@/components/app/Shell";
 import { Avatar } from "@/components/app/bits";
 import { ChatComposer, ChatMessages } from "@/components/app/Chat";
 import { PersonActions } from "@/components/app/Safety";
-import { meQuery } from "@/lib/db";
+import { meQuery, titlesQuery } from "@/lib/db";
+import { starter } from "@/lib/lore";
 import { deleteDirect, directChat, sendDirect } from "@/lib/direct.functions";
 
 export const Route = createFileRoute("/_authenticated/mensagens/$id")({
+  /** Title to start the conversation about, coming from "Nosso Lore". */
+  validateSearch: (s: Record<string, unknown>): { sobre?: string } =>
+    typeof s["sobre"] === "string" ? { sobre: s["sobre"].slice(0, 200) } : {},
   head: () => ({
     meta: [
       { title: "Conversa — Lorebox" },
@@ -24,6 +28,10 @@ export const Route = createFileRoute("/_authenticated/mensagens/$id")({
 
 function DirectChat() {
   const { id } = Route.useParams();
+  const { sobre } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { data: titles } = useQuery({ ...titlesQuery, enabled: !!sobre });
+  const about = sobre ? titles?.find((t) => t.id === sobre) : undefined;
   const { data: me } = useSuspenseQuery(meQuery);
   const qc = useQueryClient();
   const chat = useQuery({
@@ -96,8 +104,13 @@ function DirectChat() {
           </p>
         ) : (
           <ChatComposer
+            key={about?.id ?? "livre"}
+            draft={about && { text: starter(about.name), title: about }}
             send={(m) => sendDirect({ data: { userId: id, ...m } })}
-            onSent={refresh}
+            onSent={() => {
+              if (sobre) void navigate({ search: {}, replace: true });
+              return refresh();
+            }}
             placeholder={`Escreva para ${p.display_name}…`}
           />
         )}
