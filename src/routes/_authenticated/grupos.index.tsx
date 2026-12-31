@@ -12,10 +12,16 @@ import { createGroup, myGroups } from "@/lib/groups.functions";
 export const Route = createFileRoute("/_authenticated/grupos/")({
   head: () => ({
     meta: [
-      { title: "Grupos — Lorebox" },
-      { name: "description", content: "Converse em grupo com as pessoas que você segue." },
-      { property: "og:title", content: "Grupos — Lorebox" },
-      { property: "og:description", content: "Converse em grupo com as pessoas que você segue." },
+      { title: "Clubes — Lorebox" },
+      {
+        name: "description",
+        content: "Clubes para ver, jogar e conversar com as pessoas que você segue.",
+      },
+      { property: "og:title", content: "Clubes — Lorebox" },
+      {
+        property: "og:description",
+        content: "Clubes para ver, jogar e conversar com as pessoas que você segue.",
+      },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(meQuery),
@@ -36,9 +42,9 @@ function Groups() {
       <div className="mx-auto max-w-2xl">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">Grupos</h1>
+            <h1 className="text-2xl font-bold">Clubes</h1>
             <p className="text-sm text-muted-foreground">
-              Converse e troque indicações com as pessoas que você segue.
+              Conversem, votem no próximo filme e marquem sessões com quem você segue.
             </p>
           </div>
           {data?.supported && (
@@ -48,18 +54,18 @@ function Groups() {
               className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
             >
               {creating ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              {creating ? "Cancelar" : "Novo grupo"}
+              {creating ? "Cancelar" : "Novo clube"}
             </button>
           )}
         </div>
 
         {isLoading ? (
           <p className="mt-8 flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Carregando grupos…
+            <Loader2 className="h-4 w-4 animate-spin" /> Carregando clubes…
           </p>
         ) : !data?.supported ? (
           <div className="mt-8 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            Os grupos ainda não estão ativos neste site. Assim que o banco de dados for atualizado,
+            Os clubes ainda não estão ativos neste site. Assim que o banco de dados for atualizado,
             eles aparecem aqui.
           </div>
         ) : (
@@ -68,7 +74,7 @@ function Groups() {
             {data.groups.length === 0 && !creating && (
               <div className="mt-8 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                 <MessagesSquare className="mx-auto mb-2 h-6 w-6 text-primary" />
-                Você ainda não está em nenhum grupo.{" "}
+                Você ainda não está em nenhum clube.{" "}
                 <button onClick={() => setCreating(true)} className="font-semibold text-primary">
                   Criar o primeiro
                 </button>
@@ -129,7 +135,7 @@ function CreateGroup({ meId, onDone }: { meId: string; onDone: () => void }) {
     mutationFn: () => createGroup({ data: { name: name.trim(), memberIds: people } }),
     onSuccess: ({ id }) => {
       qc.invalidateQueries({ queryKey: ["groups"] });
-      toast.success("Grupo criado!");
+      toast.success("Clube criado!");
       onDone();
       navigate({ to: "/grupos/$id", params: { id } });
     },
@@ -146,7 +152,7 @@ function CreateGroup({ meId, onDone }: { meId: string; onDone: () => void }) {
     >
       <label className="block">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Nome do grupo
+          Nome do clube
         </span>
         <input
           value={name}
@@ -169,7 +175,7 @@ function CreateGroup({ meId, onDone }: { meId: string; onDone: () => void }) {
         className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
       >
         {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-        Criar grupo{people.length ? ` com ${people.length + 1} pessoas` : ""}
+        Criar clube{people.length ? ` com ${people.length + 1} pessoas` : ""}
       </button>
     </form>
   );

@@ -35,7 +35,7 @@ const main = [
 const community = [
   { to: "/comunidades", label: "Comunidades", icon: Users },
   { to: "/descobrir", label: "Descobrir", icon: Sparkles },
-  { to: "/grupos", label: "Grupos", icon: MessagesSquare },
+  { to: "/grupos", label: "Clubes", icon: MessagesSquare },
   { to: "/arcade", label: "Arcade", icon: Joystick },
 ] as const;
 

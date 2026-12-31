@@ -93,31 +93,33 @@ export function Competition({
 const SCOPE_TEXT: Record<Scope["type"], string> = {
   amigos: "Entre você e quem você segue e segue você de volta.",
   geral: "Todo mundo do Lorebox com perfil aberto.",
-  grupo: "Só quem participa do grupo.",
+  grupo: "Só quem participa do clube.",
 };
 const QUALITY: Category[] = ["resenha", "lista", "generos", "comunidade", "quiz"];
 
-function Ranking({ meId }: { meId: string }) {
-  const [type, setType] = useState<Scope["type"]>("amigos");
+/** With `clubId`, only the ranking of that club. */
+export function Ranking({ meId, clubId }: { meId: string; clubId?: string }) {
+  const [type, setType] = useState<Scope["type"]>(clubId ? "grupo" : "amigos");
   const [groupId, setGroupId] = useState("");
   const [period, setPeriod] = useState(currentMonth);
   const { data: mine, isLoading: loadingGroups } = useQuery({
     queryKey: ["groups"],
     queryFn: () => myGroups(),
-    enabled: type === "grupo",
+    enabled: type === "grupo" && !clubId,
   });
   const group = mine?.groups.find((g) => g.id === groupId) ?? mine?.groups[0];
-  const scope: Scope = type === "grupo" ? { type, id: group?.id ?? "" } : { type };
+  const inClub = clubId ?? group?.id;
+  const scope: Scope = type === "grupo" ? { type, id: inClub ?? "" } : { type };
   const { data, isLoading, isError, isPlaceholderData } = useQuery({
     ...rankingsQuery(scope, period),
-    enabled: type !== "grupo" || !!group,
+    enabled: type !== "grupo" || !!inClub,
     placeholderData: keepPreviousData,
   });
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={cn("flex flex-wrap items-center gap-2", clubId && "hidden")}>
           <Chip on={type === "amigos"} onClick={() => setType("amigos")}>
             Amigos
           </Chip>
@@ -125,11 +127,11 @@ function Ranking({ meId }: { meId: string }) {
             Geral
           </Chip>
           <Chip on={type === "grupo"} onClick={() => setType("grupo")}>
-            Grupo
+            Clube
           </Chip>
           {type === "grupo" && group && (
             <select
-              aria-label="Grupo"
+              aria-label="Clube"
               value={group.id}
               onChange={(e) => setGroupId(e.target.value)}
               className="max-w-48 rounded-md border border-input bg-muted px-2 py-1.5 text-sm"
@@ -149,12 +151,12 @@ function Ranking({ meId }: { meId: string }) {
         {type === "geral" && "Quando o prazo acaba, o pódio de cada categoria ganha medalha."}
       </p>
 
-      {type === "grupo" && !group ? (
+      {type === "grupo" && !inClub ? (
         loadingGroups ? (
-          <Note>Procurando seus grupos…</Note>
+          <Note>Procurando seus clubes…</Note>
         ) : (
-          <Empty title="Você ainda não está em nenhum grupo" to="/grupos" action="Ver grupos">
-            Crie um grupo com quem você segue para ter um ranking só de vocês.
+          <Empty title="Você ainda não está em nenhum clube" to="/grupos" action="Ver clubes">
+            Crie um clube com quem você segue para ter um ranking só de vocês.
           </Empty>
         )
       ) : isLoading ? (
@@ -177,7 +179,7 @@ function Ranking({ meId }: { meId: string }) {
                 volta.
               </Empty>
             ) : (
-              <Note>Por enquanto só dá para comparar você com você neste grupo.</Note>
+              <Note>Por enquanto só dá para comparar você com você neste clube.</Note>
             )
           ) : (
             <Boards data={data} meId={meId} />

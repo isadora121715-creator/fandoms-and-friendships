@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import { Shell } from "@/components/app/Shell";
 import { Avatar } from "@/components/app/bits";
 import { ChatComposer, ChatMessages } from "@/components/app/Chat";
+import { CLUB_AREAS, clubQuery, ClubHome, type ClubArea } from "@/components/app/Club";
+import { ClubEvents, ClubLibrary, ClubLists, ClubPolls } from "@/components/app/ClubAreas";
+import { Ranking } from "@/components/app/Competition";
 import { GroupAvatar, PeoplePicker } from "@/components/app/PeoplePicker";
 import { meQuery } from "@/lib/db";
 import {
@@ -21,26 +24,38 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/grupos/$id")({
   head: () => ({
     meta: [
-      { title: "Grupo — Lorebox" },
-      { name: "description", content: "Conversa em grupo no Lorebox." },
-      { property: "og:title", content: "Grupo — Lorebox" },
-      { property: "og:description", content: "Conversa em grupo no Lorebox." },
+      { title: "Clube — Lorebox" },
+      { name: "description", content: "Clube no Lorebox: conversas, votações, sessões e listas." },
+      { property: "og:title", content: "Clube — Lorebox" },
+      {
+        property: "og:description",
+        content: "Clube no Lorebox: conversas, votações, sessões e listas.",
+      },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>): { area?: ClubArea } =>
+    typeof s["area"] === "string" && Object.hasOwn(CLUB_AREAS, s["area"])
+      ? { area: s["area"] as ClubArea }
+      : {},
   loader: ({ context }) => context.queryClient.ensureQueryData(meQuery),
-  component: GroupChat,
+  component: ClubPage,
 });
 
-function GroupChat() {
+function ClubPage() {
   const { id } = Route.useParams();
+  const { area } = Route.useSearch();
   const { data: me } = useSuspenseQuery(meQuery);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const detail = useQuery({
     queryKey: ["group", id],
     queryFn: () => groupDetail({ data: { groupId: id } }),
-    refetchInterval: 5_000, // new messages show up within a few seconds
+    // In the conversation, new messages show up within a few seconds.
+    refetchInterval: area === "conversas" || !area ? 5_000 : 30_000,
   });
+  const inside = !!detail.data?.supported && detail.data.allowed;
+  const club = useQuery({ ...clubQuery(id), enabled: inside });
+  const [schedule, setSchedule] = useState<string | null>(null);
   const [panel, setPanel] = useState(false);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["group", id] });
@@ -48,11 +63,11 @@ function GroupChat() {
   };
 
   const d = detail.data;
-  if (detail.isLoading)
+  if (detail.isLoading || club.isLoading)
     return (
       <Shell>
         <p className="flex items-center gap-2 py-16 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Abrindo grupo…
+          <Loader2 className="h-4 w-4 animate-spin" /> Abrindo clube…
         </p>
       </Shell>
     );
@@ -61,27 +76,58 @@ function GroupChat() {
       <Shell>
         <p className="py-16 text-center text-muted-foreground">
           {!d?.supported
-            ? "Os grupos ainda não estão ativos neste site."
-            : "Você não faz parte deste grupo."}{" "}
+            ? "Os clubes ainda não estão ativos neste site."
+            : "Você não faz parte deste clube."}{" "}
           <Link to="/grupos" className="text-primary">
-            Ver seus grupos
+            Ver seus clubes
           </Link>
         </p>
       </Shell>
     );
 
   const isOwner = d.group.owner_id === me.id;
+  const c = club.data;
+  // Until the club tables exist, a group is still its conversation.
+  const here: ClubArea | undefined = c ? area : area === "competicao" ? area : "conversas";
+  const go = (a?: ClubArea) =>
+    navigate({ to: "/grupos/$id", params: { id }, search: a ? { area: a } : {} });
+  const onSchedule = (t: { id: string }) => {
+    setSchedule(t.id);
+    go("eventos");
+  };
+  const props = c && { group: d.group, club: c, members: d.members, meId: me.id };
   return (
     <Shell>
       <div className="mx-auto flex max-w-3xl flex-col">
-        <div className="flex items-center gap-3 border-b border-border pb-3">
-          <Link to="/grupos" aria-label="Voltar" className="text-muted-foreground">
-            <ArrowLeft className="h-5 w-5" />
+        <div className={cn("flex items-center gap-3 pb-3", here && "mb-4 border-b border-border")}>
+          <Link
+            to={c && here ? "/grupos/$id" : "/grupos"}
+            params={{ id }}
+            search={{}}
+            aria-label={c && here ? "Voltar ao clube" : "Voltar aos clubes"}
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-5 w-5" /> {!here && "Clubes"}
           </Link>
-          <GroupAvatar name={d.group.name} hue={d.group.hue} size={40} />
-          <GroupName groupId={id} name={d.group.name} onSaved={refresh} />
+          {here && (
+            <>
+              <GroupAvatar name={d.group.name} hue={d.group.hue} size={40} />
+              {c ? (
+                <div className="min-w-0">
+                  <h1 className="truncate text-lg font-bold leading-tight">
+                    {CLUB_AREAS[here].name}
+                  </h1>
+                  <p className="truncate text-xs text-muted-foreground">{d.group.name}</p>
+                </div>
+              ) : (
+                <GroupName groupId={id} name={d.group.name} onSaved={refresh} />
+              )}
+            </>
+          )}
           <button
             type="button"
+            aria-expanded={panel}
+            aria-label={`Membros: ${d.members.length}`}
             onClick={() => setPanel(!panel)}
             className={cn(
               "ml-auto flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold",
@@ -107,30 +153,52 @@ function GroupChat() {
           />
         )}
 
-        <ChatMessages
-          messages={d.messages}
-          meId={me.id}
-          canDeleteAll={isOwner}
-          remove={(mid) => deleteGroupMessage({ data: { id: mid } })}
-          onDeleted={refresh}
-          reportKind="grupo"
-          empty="Nenhuma mensagem ainda. Diga oi ou indique algo para o grupo!"
-        />
-        <ChatComposer
-          send={(m) => sendGroupMessage({ data: { groupId: id, ...m } })}
-          onSent={refresh}
-          placeholder="Escreva para o grupo…"
-        />
+        {!here && props && (
+          <ClubHome
+            {...props}
+            title={<GroupName big groupId={id} name={d.group.name} onSaved={refresh} />}
+            onMembers={() => setPanel(!panel)}
+            onArea={go}
+            onSchedule={onSchedule}
+          />
+        )}
+        {here === "votacoes" && props && <ClubPolls {...props} onSchedule={onSchedule} />}
+        {here === "eventos" && props && (
+          <ClubEvents {...props} schedule={schedule} onScheduled={() => setSchedule(null)} />
+        )}
+        {here === "biblioteca" && props && <ClubLibrary {...props} />}
+        {here === "competicao" && <Ranking meId={me.id} clubId={id} />}
+        {here === "listas" && props && <ClubLists {...props} />}
+        {here === "conversas" && (
+          <>
+            <ChatMessages
+              messages={d.messages}
+              meId={me.id}
+              canDeleteAll={isOwner}
+              remove={(mid) => deleteGroupMessage({ data: { id: mid } })}
+              onDeleted={refresh}
+              reportKind="grupo"
+              empty="Nenhuma mensagem ainda. Diga oi ou indique algo para o clube!"
+            />
+            <ChatComposer
+              send={(m) => sendGroupMessage({ data: { groupId: id, ...m } })}
+              onSent={refresh}
+              placeholder="Escreva para o clube…"
+            />
+          </>
+        )}
       </div>
     </Shell>
   );
 }
 
 function GroupName({
+  big = false,
   groupId,
   name,
   onSaved,
 }: {
+  big?: boolean;
   groupId: string;
   name: string;
   onSaved: () => void;
@@ -152,9 +220,13 @@ function GroupName({
         type="button"
         onClick={() => setEditing(true)}
         className="group flex min-w-0 items-center gap-1.5 text-left"
-        title="Renomear grupo"
+        title="Renomear clube"
       >
-        <h1 className="truncate text-lg font-bold">{name}</h1>
+        <h1
+          className={cn(big ? "break-words text-2xl font-extrabold" : "truncate text-lg font-bold")}
+        >
+          {name}
+        </h1>
         <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
       </button>
     );
@@ -223,7 +295,7 @@ function Members({
   });
 
   return (
-    <div className="mt-3 rounded-xl border border-border bg-card p-4">
+    <div className="mb-4 rounded-xl border border-border bg-card p-4">
       <ul className="space-y-2">
         {members.map((m) => (
           <li key={m.id} className="flex items-center gap-3">
@@ -238,7 +310,7 @@ function Members({
                 {m.id === meId && <span className="text-muted-foreground"> (você)</span>}
                 {m.id === ownerId && (
                   <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
-                    criou o grupo
+                    criou o clube
                   </span>
                 )}
               </span>
@@ -295,11 +367,11 @@ function Members({
           <button
             type="button"
             onClick={() => {
-              if (confirm("Sair deste grupo?")) remove.mutate(undefined);
+              if (confirm("Sair deste clube?")) remove.mutate(undefined);
             }}
             className="ml-auto flex items-center gap-1.5 text-muted-foreground hover:text-destructive"
           >
-            <LogOut className="h-4 w-4" /> Sair do grupo
+            <LogOut className="h-4 w-4" /> Sair do clube
           </button>
         </div>
       )}

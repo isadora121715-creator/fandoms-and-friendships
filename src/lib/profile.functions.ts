@@ -36,7 +36,7 @@ export async function ensureBucket() {
   return supabaseAdmin;
 }
 
-async function clearFolder(
+export async function clearFolder(
   admin: Awaited<ReturnType<typeof ensureBucket>>,
   userId: string,
   keep?: string,

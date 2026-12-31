@@ -129,7 +129,7 @@ export const rankings = createServerFn({ method: "POST" })
       const members = rowsOrNone<{ user_id: string }>(
         await from("group_members").select("user_id").eq("group_id", scope.id),
       ).map((m) => m.user_id);
-      if (!members.includes(me)) throw new Error("Você não está neste grupo.");
+      if (!members.includes(me)) throw new Error("Você não está neste clube.");
       ids = members.filter((id) => !hidden.has(id));
     } else {
       // A finished month keeps the circle it had.

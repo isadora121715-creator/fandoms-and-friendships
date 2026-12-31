@@ -177,7 +177,7 @@ export const createGroup = createServerFn({ method: "POST" })
     const from = await db();
     const allowed = await followedSubset(from, context.userId, [...new Set(data.memberIds)]);
     if (!allowed.length)
-      throw new Error("Nenhuma dessas pessoas pode ser adicionada a grupos por você.");
+      throw new Error("Nenhuma dessas pessoas pode ser adicionada a clubes por você.");
     const group = check<{ id: string }>(
       await from("groups")
         .insert({
@@ -249,7 +249,7 @@ export const sendGroupMessage = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const from = await db();
     if (!(await isMember(from, data.groupId, context.userId)))
-      throw new Error("Você não está neste grupo.");
+      throw new Error("Você não está neste clube.");
     check(
       await from("group_messages").insert({
         group_id: data.groupId,
@@ -292,7 +292,7 @@ export const addGroupMembers = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const from = await db();
     if (!(await isMember(from, data.groupId, context.userId)))
-      throw new Error("Você não está neste grupo.");
+      throw new Error("Você não está neste clube.");
     const current = check<{ user_id: string }[]>(
       await from("group_members").select("user_id").eq("group_id", data.groupId),
     ).map((r) => r.user_id);
@@ -300,7 +300,7 @@ export const addGroupMembers = createServerFn({ method: "POST" })
       (id) => !current.includes(id),
     );
     if (current.length + allowed.length > MAX_MEMBERS)
-      throw new Error(`Um grupo tem no máximo ${MAX_MEMBERS} pessoas.`);
+      throw new Error(`Um clube tem no máximo ${MAX_MEMBERS} pessoas.`);
     if (allowed.length)
       check(
         await from("group_members").insert(
@@ -323,7 +323,7 @@ export const leaveGroup = createServerFn({ method: "POST" })
       await from("groups").select("owner_id").eq("id", data.groupId).single(),
     );
     if (target !== context.userId && g.owner_id !== context.userId)
-      throw new Error("Só quem criou o grupo pode remover pessoas.");
+      throw new Error("Só quem criou o clube pode remover pessoas.");
     check(await from("group_members").delete().eq("group_id", data.groupId).eq("user_id", target));
     const rest = check<{ user_id: string }[]>(
       await from("group_members")
@@ -345,7 +345,7 @@ export const renameGroup = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const from = await db();
     if (!(await isMember(from, data.groupId, context.userId)))
-      throw new Error("Você não está neste grupo.");
+      throw new Error("Você não está neste clube.");
     check(await from("groups").update({ name: data.name }).eq("id", data.groupId));
     return { ok: true };
   });

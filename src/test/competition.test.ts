@@ -274,7 +274,7 @@ describe("competição completa", () => {
     expect(await board({ type: "grupo", id: id(9) }, "serie")).toEqual([davi, ana]);
     expect(await board({ type: "geral" }, "resenha")).toEqual([davi, bia]);
     session.userId = bia;
-    await expect(board({ type: "grupo", id: id(9) }, "serie")).rejects.toThrow("grupo");
+    await expect(board({ type: "grupo", id: id(9) }, "serie")).rejects.toThrow("clube");
   });
   it("respeita quem saiu, quem tem perfil restrito e bloqueios", async () => {
     store.tables["privacy_settings"] = [

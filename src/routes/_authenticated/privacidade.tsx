@@ -43,7 +43,7 @@ const QUESTIONS: {
     l: "Quem pode mandar mensagem direta",
     help: "Se você escrever primeiro, a pessoa pode responder. Em “Ninguém”, você também não envia.",
   },
-  { k: "group_add", l: "Quem pode colocar você em grupos", help: "Vale para grupos novos." },
+  { k: "group_add", l: "Quem pode colocar você em clubes", help: "Vale para clubes novos." },
 ];
 
 function PrivacyPage() {
