@@ -115,7 +115,9 @@ export const myGroups = createServerFn({ method: "POST" })
     if (!ids.length) return { supported: true, groups: [] };
     const [groups, members, messages] = await Promise.all([
       from("groups").select("id, name, hue, owner_id, created_at").in("id", ids),
-      from("group_members").select(`group_id, profiles(${PROFILE})`).in("group_id", ids),
+      from("group_members")
+        .select(`group_id, profiles!group_members_user_id_fkey(${PROFILE})`)
+        .in("group_id", ids),
       from("group_messages")
         .select("group_id, body, created_at, profiles(display_name)")
         .in("group_id", ids)
@@ -213,7 +215,9 @@ export const groupDetail = createServerFn({ method: "POST" })
     const [blocked, group, members, messages] = await Promise.all([
       blockedWith(await openDb(), context.userId),
       from("groups").select("id, name, hue, owner_id").eq("id", data.groupId).single(),
-      from("group_members").select(`user_id, profiles(${PROFILE})`).eq("group_id", data.groupId),
+      from("group_members")
+        .select(`user_id, profiles!group_members_user_id_fkey(${PROFILE})`)
+        .eq("group_id", data.groupId),
       from("group_messages")
         .select(
           `id, user_id, body, title_id, created_at, profiles(${PROFILE}), titles(id, name, kind, year, hue)`,

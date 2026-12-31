@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/grupos/")({
 
 function Groups() {
   const { data: me } = useSuspenseQuery(meQuery);
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["groups"],
     queryFn: () => myGroups(),
     refetchInterval: 15_000,
@@ -62,6 +62,10 @@ function Groups() {
         {isLoading ? (
           <p className="mt-8 flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Carregando clubes…
+          </p>
+        ) : isError && !data ? (
+          <p className="mt-8 text-sm text-muted-foreground">
+            Não deu para carregar seus clubes agora. Atualize a página para tentar de novo.
           </p>
         ) : !data?.supported ? (
           <div className="mt-8 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">

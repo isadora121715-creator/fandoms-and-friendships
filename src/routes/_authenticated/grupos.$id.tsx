@@ -75,9 +75,11 @@ function ClubPage() {
     return (
       <Shell>
         <p className="py-16 text-center text-muted-foreground">
-          {!d?.supported
-            ? "Os clubes ainda não estão ativos neste site."
-            : "Você não faz parte deste clube."}{" "}
+          {!d
+            ? "Não deu para abrir o clube agora. Atualize a página para tentar de novo."
+            : !d.supported
+              ? "Os clubes ainda não estão ativos neste site."
+              : "Você não faz parte deste clube."}{" "}
           <Link to="/grupos" className="text-primary">
             Ver seus clubes
           </Link>
