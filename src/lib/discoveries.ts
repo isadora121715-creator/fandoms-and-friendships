@@ -1,5 +1,5 @@
 import { recommendFor, type LibEntry, type Title } from "./db";
-import { RELEASE_YEAR, releasesOf } from "./releases";
+import { OUT_SHELF, releasesOf, SOON_SHELF } from "./releases";
 
 export type Discovery = { name: string; titles: Title[] };
 const SIZE = 6;
@@ -40,7 +40,8 @@ export function discoveries(
     .map(([g]) => g);
   return [
     ...row("Combina com você", best, 30),
-    ...row(`Lançamentos de ${RELEASE_YEAR}`, releasesOf(titles), 30),
+    ...row("Acabaram de sair", releasesOf(titles, OUT_SHELF), 30),
+    ...row("Em breve", releasesOf(titles, SOON_SHELF), 12),
     ...top.flatMap((g) =>
       row(
         `Porque você curte ${g}`,

@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Gamepad2, Tv } from "lucide-react";
+import { Check, Film, Gamepad2, Tv } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { libraryQuery, type LibEntry } from "@/lib/db";
 import { Poster } from "./bits";
 
 /**
- * "Continuar assistindo": what the user is currently watching or playing, with a one-tap
+ * "Continue de onde parou": what the user is currently watching or playing, with a one-tap
  * "next episode" check-off for series — the core loop of TV-tracking apps.
  */
 export function ContinueWatching({ userId }: { userId: string }) {
@@ -38,7 +38,7 @@ export function ContinueWatching({ userId }: { userId: string }) {
   return (
     <section>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">Continuar assistindo</h2>
+        <h2 className="text-lg font-bold">Continue de onde parou</h2>
         <Link to="/perfil" className="text-xs font-semibold text-primary">
           Ver biblioteca
         </Link>
@@ -47,6 +47,7 @@ export function ContinueWatching({ userId }: { userId: string }) {
         {current.map((l) => {
           const t = l.titles!;
           const isSeries = t.kind === "serie";
+          const Icon = isSeries ? Tv : t.kind === "filme" ? Film : Gamepad2;
           return (
             <div key={l.id} className="w-32 shrink-0">
               <Poster t={t} showName={false} className="w-32" />
@@ -54,12 +55,12 @@ export function ContinueWatching({ userId }: { userId: string }) {
                 {t.name}
               </p>
               <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                {isSeries ? <Tv className="h-3 w-3" /> : <Gamepad2 className="h-3 w-3" />}
+                <Icon className="h-3 w-3" />
                 {isSeries
                   ? l.episode
                     ? `T${l.season ?? 1} · E${l.episode}`
                     : "Ainda não começou"
-                  : (l.platform ?? "Jogando")}
+                  : (l.platform ?? l.status)}
               </p>
               {isSeries && (
                 <button

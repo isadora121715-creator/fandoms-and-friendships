@@ -117,7 +117,7 @@ export const today = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 
 /** Every row of a query, or none while its table doesn't exist. */
-async function every<T>(make: () => Q, order: string[]): Promise<T[]> {
+export async function every<T>(make: () => Q, order: string[]): Promise<T[]> {
   const rows: T[] = [];
   for (let i = 0; ; i += PAGE) {
     let q = make();

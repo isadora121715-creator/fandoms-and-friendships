@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { X, Heart, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Shell } from "@/components/app/Shell";
 import { Avatar, Poster } from "@/components/app/bits";
 import { Dating } from "@/components/app/Dating";
+import { safetyState, updatePrivacy } from "@/lib/safety.functions";
 import { discoverQuery, meQuery, type Match } from "@/lib/db";
 
 export const Route = createFileRoute("/_authenticated/descobrir")({
@@ -29,7 +30,6 @@ const goals: { k: Goal; l: string }[] = [
   { k: "conversar", l: "Conversar sobre conteúdos" },
   { k: "relacionamento", l: "Relacionamento (18+)" },
 ];
-const OPT_IN = "lorebox_discover_opt_in";
 
 function plural(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`;
@@ -55,22 +55,15 @@ function reason(m: Match, goal: Goal) {
 function Discover() {
   const qc = useQueryClient();
   const { data: me } = useSuspenseQuery(meQuery);
-  const [optIn, setOptIn] = useState(false);
-  useEffect(() => {
-    try {
-      setOptIn(localStorage.getItem(OPT_IN) === "1");
-    } catch {
-      /* storage unavailable: stays opted out */
-    }
-  }, []);
-  function toggleOptIn(v: boolean) {
-    setOptIn(v);
-    try {
-      localStorage.setItem(OPT_IN, v ? "1" : "0");
-    } catch {
-      /* ignore */
-    }
-  }
+  // The same preference as "Aparecer em Descobrir e nas sugestões" in the privacy page.
+  const safety = useQuery({ queryKey: ["safety"], queryFn: () => safetyState() });
+  const privacy = safety.data?.privacy;
+  const save = useMutation({
+    mutationFn: (discoverable: boolean) => updatePrivacy({ data: { ...privacy!, discoverable } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["safety"] }),
+    onError: (e) => toast.error(e.message),
+  });
+  const optIn = save.isPending ? save.variables : (privacy?.discoverable ?? false);
 
   const [goal, setGoal] = useState<Goal>("amizade");
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
@@ -138,22 +131,35 @@ function Discover() {
           Encontre gente com gostos parecidos com os seus.
         </p>
 
-        <label className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 text-sm">
-          <span>
-            <b>Participar da descoberta</b>
-            <span className="block text-xs text-muted-foreground">
-              Opcional. Sua localização exata nunca é exibida.
+        {safety.isError && (
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Não deu para carregar sua preferência. Atualize a página para tentar de novo.
+          </p>
+        )}
+        {safety.data?.supported && (
+          <label className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 text-sm">
+            <span>
+              <b>Participar da descoberta</b>
+              <span className="block text-xs text-muted-foreground">
+                Ligado, você vê outras pessoas e aparece para elas aqui e nas sugestões. É a mesma
+                opção da página{" "}
+                <Link to="/privacidade" className="underline">
+                  Privacidade
+                </Link>
+                .
+              </span>
             </span>
-          </span>
-          <input
-            type="checkbox"
-            checked={optIn}
-            onChange={(e) => toggleOptIn(e.target.checked)}
-            className="h-5 w-5 accent-[var(--color-primary)]"
-          />
-        </label>
+            <input
+              type="checkbox"
+              checked={optIn}
+              disabled={save.isPending}
+              onChange={(e) => save.mutate(e.target.checked)}
+              className="h-5 w-5 accent-[var(--color-primary)]"
+            />
+          </label>
+        )}
 
-        {!optIn ? (
+        {!privacy ? null : !optIn ? (
           <div className="mt-6 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             <Sparkles className="mx-auto mb-2 h-6 w-6 text-primary" />
             Ative a participação para ver cartões de perfis compatíveis.

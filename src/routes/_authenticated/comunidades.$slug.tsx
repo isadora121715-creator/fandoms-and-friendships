@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { Shell } from "@/components/app/Shell";
 import { Poster } from "@/components/app/bits";
 import { PostCard } from "@/components/app/PostCard";
+import { CommunityCounts, FollowCommunity } from "@/components/app/Community";
 import { Composer } from "@/components/app/Composer";
 import { communitiesFrom, meQuery, postsForTitlesQuery, titlesQuery } from "@/lib/db";
 
@@ -60,11 +61,15 @@ function Community() {
         <ArrowLeft className="h-4 w-4" />
         Comunidades
       </Link>
-      <h1 className="mt-2 text-3xl font-extrabold">{c.name}</h1>
-      <p className="text-sm text-muted-foreground">
-        {c.titles.length} {c.titles.length === 1 ? "título" : "títulos"} · {posts?.length ?? 0}{" "}
-        {posts?.length === 1 ? "publicação" : "publicações"}
-      </p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-extrabold">{c.name}</h1>
+          <p className="text-sm text-muted-foreground">
+            <CommunityCounts name={c.name} titles={c.titles.length} />
+          </p>
+        </div>
+        <FollowCommunity name={c.name} me={me} />
+      </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
         <div className="space-y-4">
           <Composer

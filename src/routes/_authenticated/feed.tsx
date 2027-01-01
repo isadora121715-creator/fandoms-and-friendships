@@ -9,6 +9,7 @@ import { ActivityCard } from "@/components/app/ActivityCard";
 import { PostCard } from "@/components/app/PostCard";
 import { Composer } from "@/components/app/Composer";
 import { CompetitionCard } from "@/components/app/Competition";
+import { QuestionCard, SuggestedLists } from "@/components/app/FeedStarters";
 import { ContinueWatching } from "@/components/app/ContinueWatching";
 import { FollowButton, FollowsYou } from "@/components/app/Follow";
 import { TitlePicker } from "@/components/app/UniverseEditor";
@@ -17,6 +18,7 @@ import { toast } from "sonner";
 import { byRelevance, type FeedActivity } from "@/lib/activity";
 import { activityFeed } from "@/lib/activity.functions";
 import { discoveries, type Discovery } from "@/lib/discoveries";
+import { questionOf } from "@/lib/questions";
 import { MAX_FANDOMS } from "@/lib/universe";
 import { saveUniverse } from "@/lib/universe.functions";
 import {
@@ -150,6 +152,50 @@ function Feed() {
     [scope, titles, lib, kind, me.genres],
   );
   const loading = posts.isLoading || acts.isLoading;
+  const question = questionOf();
+  const [answering, setAnswering] = useState(false);
+  // An empty tab shows what the rest of the site is doing instead of ending there.
+  const empty = !loading && items.length === 0;
+  const elsewhere = useQuery({
+    queryKey: ["feed", "activities", "para-voce"],
+    queryFn: () => activityFeed({ data: { scope: "para-voce" } }),
+    enabled: empty && scope !== "para-voce",
+  });
+  const everyone = useQuery({
+    ...feedQuery("todos", me.id),
+    enabled: empty && scope === "seguindo",
+  });
+  const meanwhile = useMemo(() => {
+    if (scope === "para-voce" || !empty) return [];
+    const all: Item[] = [
+      ...(everyone.data ?? posts.data ?? []).map((post) => ({
+        at: post.created_at,
+        userId: post.user_id,
+        title: post.titles,
+        post,
+      })),
+      ...(elsewhere.data?.items ?? []).map((act) => ({
+        at: act.created_at,
+        userId: act.user.id,
+        title: act.title,
+        act,
+      })),
+    ];
+    return all
+      .filter((i) => kind === "all" || i.title?.kind === kind)
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .slice(0, 8);
+  }, [scope, empty, everyone.data, posts.data, elsewhere.data, kind]);
+  const ask = (
+    <QuestionCard
+      question={question}
+      answering={answering}
+      onAnswer={() => {
+        setAnswering(true);
+        document.getElementById("publicar")?.scrollIntoView({ block: "center" });
+      }}
+    />
+  );
   const card = (i: Item) =>
     i.post ? (
       <PostCard key={i.post.id} p={i.post} meId={me.id} />
@@ -190,7 +236,7 @@ function Feed() {
               <CompetitionCard meId={me.id} />
             </>
           )}
-          {scope === "fandoms" ? (
+          {scope === "fandoms" && (
             <FandomBar
               me={me}
               titles={titles ?? []}
@@ -198,9 +244,17 @@ function Feed() {
               only={only}
               setOnly={setOnly}
             />
-          ) : (
-            <Composer me={me} />
           )}
+          {(scope !== "fandoms" || answering) && (
+            <div id="publicar">
+              <Composer
+                me={me}
+                question={answering ? question : null}
+                onAnswered={() => setAnswering(false)}
+              />
+            </div>
+          )}
+          {(scope === "para-voce" || empty) && ask}
 
           <div className="flex gap-1">
             {(["all", "jogo", "serie", "filme"] as const).map((k) => (
@@ -246,12 +300,22 @@ function Feed() {
                     {items.slice(n * EVERY, (n + 1) * EVERY).map(card)}
                     {rows[n] && <DiscoveryRow {...rows[n]} />}
                     {n === 0 && people && <div className="lg:hidden">{people}</div>}
+                    {n === 1 && <SuggestedLists />}
                   </Fragment>
                 ),
               )}
             </>
           ) : (
             items.map(card)
+          )}
+          {empty && scope !== "para-voce" && (
+            <>
+              {meanwhile.length > 0 && (
+                <h2 className="pt-2 text-lg font-bold">Enquanto isso, na comunidade</h2>
+              )}
+              {meanwhile.map(card)}
+              <SuggestedLists />
+            </>
           )}
         </div>
         <aside className="space-y-4">

@@ -9,7 +9,8 @@ import {
 } from "./arcade-data";
 import { TITLE_IMAGES } from "./catalog-images";
 import type { Kind } from "./db";
-import { RELEASE_YEAR } from "./releases";
+import { notOutYet, RELEASE_YEAR } from "./releases";
+import { MERGED } from "./same-title";
 
 /** Builds the questions of a round. It knows the answers: only import it on the server. */
 export type CatalogTitle = {
@@ -21,8 +22,6 @@ export type CatalogTitle = {
 };
 type Random = () => number;
 
-/** The catalog has these twice, under another id. */
-const TWINS = new Set(["baldur-s-gate-3", "o-urso"]);
 const IN_ORDER = 5;
 
 export function shuffle<T>(list: readonly T[], random: Random): T[] {
@@ -165,7 +164,7 @@ export function buildRound(
   random: Random = Math.random,
 ): Question[] {
   const kinds = new Set(theme === "tudo" ? ["jogo", "serie", "filme"] : [theme]);
-  const titles = catalog.filter((t) => kinds.has(t.kind) && !TWINS.has(t.id));
+  const titles = catalog.filter((t) => kinds.has(t.kind) && !(t.id in MERGED) && !notOutYet(t));
   const seen = new Set(recent);
   switch (game) {
     case "quiz":

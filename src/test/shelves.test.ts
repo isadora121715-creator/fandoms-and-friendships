@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { Title } from "@/lib/db";
-import { MUSICAL_IDS, NEW_SEASONS, RELEASE_DATES, seasonBadge } from "@/lib/releases";
+import {
+  MUSICAL_IDS,
+  NEW_SEASONS,
+  notOutYet,
+  OUT_SHELF,
+  RELEASE_DATES,
+  releaseBadge,
+  releasesOf,
+  SOON_SHELF,
+  todayIso,
+  UNDATED,
+  UNDATED_SHELF,
+} from "@/lib/releases";
+import { UPCOMING } from "@/lib/upcoming-data";
 import { MUSICALS } from "@/lib/musicals-data";
 import { RELEASES } from "@/lib/releases-data";
 import { SHELF_GENRES } from "@/lib/genres";
@@ -21,31 +34,66 @@ const drama = Array.from({ length: 25 }, (_, i) => title(`d${i}`, 1990 + i, ["Dr
 const terror = Array.from({ length: 5 }, (_, i) => title(`t${i}`, 0, ["Terror"]));
 
 describe("Prateleiras da locadora", () => {
+  const on = (t: Title) => ({ ...t, released_on: "2026-02-01" }) as Title;
+  const serie = (id: string, year: number) => ({ ...title(id, year, ["Drama"]), kind: "serie" });
   it("põe lançamentos primeiro e os gêneros do mais cheio ao mais vazio", () => {
-    const s = buildShelves([...terror, ...drama, title("novo", 2026, ["Drama"])]);
-    expect(s.map((x) => x.name)).toEqual(["Lançamentos", "Drama", "Terror"]);
+    const s = buildShelves([...terror, ...drama, on(title("novo", 2026, ["Drama"]))]);
+    expect(s.map((x) => x.name)).toEqual([OUT_SHELF, "Drama", "Terror"]);
     expect(s[0]?.titles.map((t) => t.id)).toEqual(["novo"]);
     expect(s[1]?.titles).toHaveLength(20);
     expect(s[1]?.total).toBe(26);
   });
-  it("lançamentos: só de 2026, com nova temporada de série antiga, do mais novo ao mais velho", () => {
-    const serie = (id: string, year: number) => ({ ...title(id, year, ["Drama"]), kind: "serie" });
+  it("separa o que já saiu, o que vem e o que não tem data, no dia em que a pessoa abre", () => {
     const all = [
       ...drama,
       serie("bridgerton", 2020),
       serie("arrow", 2012),
-      serie("nova", 2026),
       serie("adicionada", 2015),
       title("toy-story-5", 2026, ["Animação"]),
+      title("shrek-5", 2027, ["Animação"]),
+      title("the-witcher-iv", 2028, ["RPG"]),
+      title("so-o-ano", 2026, ["Drama"]),
     ];
     const seasons = { ...NEW_SEASONS, adicionada: { season: 9, date: "2026-12-20" } };
-    const ids = matchTitles(all, "", "Lançamentos", seasons).map((t) => t.id);
-    expect(ids).toEqual(["adicionada", "toy-story-5", "bridgerton", "nova"]);
-    expect(buildShelves(all, seasons)[0]?.titles.map((t) => t.id)).toEqual(ids);
-    expect(seasonBadge(serie("bridgerton", 2020))).toBe("Nova temporada · T4");
-    expect(seasonBadge(serie("nova", 2026))).toBe("Série nova");
-    expect(seasonBadge(title("toy-story-5", 2026, []))).toBeNull();
-    expect(buildShelves(drama).some((s) => s.name === "Lançamentos")).toBe(false);
+    const ids = (shelf: Parameters<typeof releasesOf>[1], day: string) =>
+      releasesOf(all, shelf, seasons, day).map((t) => t.id);
+    expect(ids(OUT_SHELF, "2026-12-31")).toEqual(["adicionada", "toy-story-5", "bridgerton"]);
+    expect(ids(SOON_SHELF, "2026-12-31")).toEqual(["bridgerton", "shrek-5"]);
+    expect(ids(UNDATED_SHELF, "2026-12-31")).toEqual(["so-o-ano", "the-witcher-iv"]);
+    // Um dia depois da estreia, o título muda sozinho de prateleira.
+    expect(ids(SOON_SHELF, "2027-07-01")).toEqual([]);
+    expect(ids(OUT_SHELF, "2027-07-01").slice(0, 2)).toEqual(["shrek-5", "bridgerton"]);
+    expect(ids(OUT_SHELF, "2027-07-01")).toContain("so-o-ano");
+    expect(ids(UNDATED_SHELF, "2027-07-01")).toEqual(["the-witcher-iv"]);
+    const badge = (t: Title, shelf: Parameters<typeof releasesOf>[1]) =>
+      releaseBadge(t, shelf, seasons, "2026-12-31");
+    expect(badge(serie("bridgerton", 2020), OUT_SHELF)).toBe("Nova temporada · T4");
+    expect(badge(serie("bridgerton", 2020), SOON_SHELF)).toBe("T5 · 13 mai 2027");
+    expect(badge(title("shrek-5", 2027, []), SOON_SHELF)).toBe("30 jun 2027");
+    expect(badge(title("the-witcher-iv", 2028, []), UNDATED_SHELF)).toBe("Previsto para 2028");
+    expect(badge(title("toy-story-5", 2026, []), OUT_SHELF)).toBeNull();
+    expect(notOutYet(title("shrek-5", 2027, []), "2026-12-31")).toBe(true);
+    expect(notOutYet(serie("bridgerton", 2020), "2026-12-31")).toBe(false);
+    expect(buildShelves(drama).some((s) => s.name === OUT_SHELF)).toBe(false);
+  });
+  it("os próximos têm data ou estão na lista dos sem data, com sinopse e gênero conhecido", () => {
+    for (const t of UPCOMING) {
+      const date = RELEASE_DATES[t.id];
+      expect(!!date !== UNDATED.has(t.id), t.id).toBe(true);
+      if (date) {
+        expect(date, t.id).toMatch(/^20(2[7-9])-\d\d-\d\d$/);
+        expect(t.year, t.id).toBe(Number(date.slice(0, 4)));
+      }
+      expect(t.synopsis.length, t.id).toBeGreaterThan(40);
+      expect(t.genres.length, t.id).toBeGreaterThan(0);
+      expect(
+        t.genres.filter((g) => !SHELF_GENRES.includes(g)),
+        t.id,
+      ).toEqual([]);
+    }
+    const ids = [...UPCOMING, ...RELEASES, ...MUSICALS].map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(todayIso()).toMatch(/^\d{4}-\d\d-\d\d$/);
   });
   it("os lançamentos têm capa, data, gênero conhecido e nome único", () => {
     for (const t of RELEASES) {

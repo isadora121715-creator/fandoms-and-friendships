@@ -187,14 +187,6 @@ export const SEED_TITLES: SeedTitle[] = [
     info: "Plataforma de referência: PC",
   },
   {
-    id: "baldur-s-gate-3",
-    kind: "jogo",
-    name: "Baldur’s Gate 3",
-    year: 0,
-    genres: ["RPG"],
-    info: "Plataforma de referência: PC",
-  },
-  {
     id: "divinity-original-sin-2",
     kind: "jogo",
     name: "Divinity: Original Sin 2",
@@ -1689,14 +1681,6 @@ export const SEED_TITLES: SeedTitle[] = [
     year: 0,
     genres: ["Anime", "Sobrenatural"],
     info: "Onde assistir: Crunchyroll",
-  },
-  {
-    id: "o-urso",
-    kind: "serie",
-    name: "O Urso",
-    year: 0,
-    genres: ["Comédia", "Drama"],
-    info: "Onde assistir: Hulu / FX",
   },
   {
     id: "only-murders-in-the-building",

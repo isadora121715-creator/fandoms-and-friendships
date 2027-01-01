@@ -187,7 +187,7 @@ function Rating({ value }: { value: number }) {
   );
 }
 
-function Ring({ value, label }: { value: number; label: string }) {
+export function Ring({ value, label }: { value: number; label: string }) {
   const R = 34;
   const around = 2 * Math.PI * R;
   return (

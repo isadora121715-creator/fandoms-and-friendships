@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { titlesQuery, kindPlural, type Kind } from "@/lib/db";
-import { RELEASES_SHELF } from "@/lib/releases";
+import { isReleaseShelf, notOutYet } from "@/lib/releases";
 import { buildShelves, matchTitles } from "@/lib/shelves";
 import { useStoreView } from "@/lib/prefs";
 import { useNewSeasons } from "@/lib/tvmaze";
@@ -9,7 +9,7 @@ import { DiaryLink } from "./Diary";
 import { Shell } from "./Shell";
 import { ClerkTip } from "./Clerk";
 import { StoreTitles, ViewSwitch } from "./StoreViews";
-import { ResultShelf, Shelf, StoreButton, StoreFront, useClerk } from "./Locadora";
+import { ResultShelf, Shelf, ShelfWall, StoreButton, StoreFront, useClerk } from "./Locadora";
 import { AddToGenre, useSortedShelves } from "./GenreShelf";
 import { WebSearch } from "./WebSearch";
 
@@ -56,9 +56,11 @@ export function KindCatalog({ kind }: { kind: Kind }) {
     [ofKind, extra],
   );
   const view = useStoreView();
-  const clerk = useClerk(inStore);
+  // The clerk only suggests what is already out.
+  const inStock = useMemo(() => inStore.filter((t) => !notOutYet(t)), [inStore]);
+  const clerk = useClerk(inStock);
   const shelves = useMemo(() => buildShelves(ofKind, seasons), [ofKind, seasons]);
-  const hasReleases = shelves.some((s) => s.genre === RELEASES_SHELF);
+  const releases = shelves.map((s) => s.genre).filter(isReleaseShelf);
   const browsing = !q.trim() && !genre && !extra;
   const found = browsing ? [] : matchTitles(inStore, q, genre, seasons);
 
@@ -83,12 +85,12 @@ export function KindCatalog({ kind }: { kind: Kind }) {
           </StoreButton>
         ))}
       </StoreFront>
-      <ClerkTip clerk={clerk} pool={inStore} />
+      <ClerkTip clerk={clerk} pool={inStock} />
       {kind === "jogo" && <DiaryLink />}
       <ViewSwitch />
 
       <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto sm:flex-wrap">
-        {[null, ...(hasReleases ? [RELEASES_SHELF] : []), ...genres].map((g) => (
+        {[null, ...releases, ...genres].map((g) => (
           <button
             key={g ?? "todos"}
             onClick={() => setGenre(genre === g ? null : g)}
@@ -109,24 +111,26 @@ export function KindCatalog({ kind }: { kind: Kind }) {
       {view !== "locadora" && titles && (browsing || found.length > 0) && (
         <StoreTitles titles={browsing ? ofKind : found} view={view} />
       )}
-      {view === "locadora" &&
-        browsing &&
-        shelves.map((s) => (
-          <Shelf
-            key={s.name}
-            name={s.name}
-            titles={s.titles}
-            total={s.total}
-            genre={s.genre}
-            seasons={seasons}
-            {...(s.genre
-              ? {
-                  onOpen: () => setGenre(s.genre),
-                  action: <AddToGenre genre={s.genre} kind={kind} />,
-                }
-              : {})}
-          />
-        ))}
+      {view === "locadora" && browsing && (
+        <ShelfWall>
+          {shelves.map((s) => (
+            <Shelf
+              key={s.name}
+              name={s.name}
+              titles={s.titles}
+              total={s.total}
+              genre={s.genre}
+              seasons={seasons}
+              {...(s.genre
+                ? {
+                    onOpen: () => setGenre(s.genre),
+                    action: <AddToGenre genre={s.genre} kind={kind} />,
+                  }
+                : {})}
+            />
+          ))}
+        </ShelfWall>
+      )}
       {view === "locadora" && !browsing && found.length > 0 && (
         <ResultShelf
           name={genre ?? extra ?? "Resultados"}

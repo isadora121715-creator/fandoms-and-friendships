@@ -35,6 +35,7 @@ import { ProfileTierLists, useTierSupport } from "./TierLists";
 import { BlockedNotice, PersonActions, useProfileAccess } from "./Safety";
 import { ActivityCard, savedActivitiesQuery } from "./ActivityCard";
 import { GeekCard } from "./GeekCard";
+import { LibrarySummary } from "./LibrarySummary";
 import { MemberCard } from "./MemberCard";
 import {
   BannerArt,
@@ -318,6 +319,15 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
       {!access?.hidden && (
         <>
           <MemberCard key={p.id} p={p} isMe={isMe} />
+          <LibrarySummary
+            lib={lib ?? NO_ENTRIES}
+            name={p.display_name}
+            isMe={isMe}
+            onMore={() => {
+              setTab("estatisticas");
+              document.getElementById("abas-do-perfil")?.scrollIntoView({ block: "start" });
+            }}
+          />
           <UniverseOverview
             style={style}
             lib={lib ?? []}
@@ -331,7 +341,10 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
         </>
       )}
 
-      <div className="mt-8 flex gap-1 overflow-x-auto border-b border-border">
+      <div
+        id="abas-do-perfil"
+        className="mt-8 flex scroll-mt-20 gap-1 overflow-x-auto border-b border-border"
+      >
         {visibleTabs.map((t) => (
           <button
             key={t.k}
@@ -435,7 +448,7 @@ function EditProfile({ p, onDone }: { p: Profile; onDone: () => void }) {
       />
       <p className="text-xs text-muted-foreground">Gêneros favoritos</p>
       <div className="flex flex-wrap gap-2">
-        {GENRES.map((g) => (
+        {[...GENRES, ...p.genres.filter((g) => !GENRES.includes(g))].map((g) => (
           <button
             key={g}
             type="button"

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Heart, ListPlus, Send, Trash2, Wallpaper } from "lucide-react";
@@ -13,6 +13,7 @@ import { FilmCast } from "@/components/app/FilmCast";
 import { AddToList, useListsSupport } from "@/components/app/Lists";
 import { TitleDiaries, useDiarySupport } from "@/components/app/Diary";
 import { TitleTierLists } from "@/components/app/TierLists";
+import { MERGED } from "@/lib/same-title";
 import { enrichTitle } from "@/lib/catalog.functions";
 import { setWallpaper, useWallpaper } from "@/lib/prefs";
 import {
@@ -36,10 +37,13 @@ export const Route = createFileRoute("/_authenticated/titulo/$id")({
     ],
   }),
   loader: async ({ context, params }) => {
-    await Promise.all([
+    const [, info] = await Promise.all([
       context.queryClient.ensureQueryData(meQuery),
       context.queryClient.ensureQueryData(titleQuery(params.id)),
     ]);
+    // Old links to an entry that was joined to its twin.
+    const twin = MERGED[params.id];
+    if (!info.title && twin) throw redirect({ to: "/titulo/$id", params: { id: twin } });
   },
   component: TitlePage,
 });

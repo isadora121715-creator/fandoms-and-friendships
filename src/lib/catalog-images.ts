@@ -2,6 +2,76 @@
 // Generated once; titles added later are looked up at runtime (see catalog.functions.ts).
 // null = looked up, no image found.
 export const TITLE_IMAGES: Record<string, string | null> = {
+  "the-legend-of-zelda":
+    "https://upload.wikimedia.org/wikipedia/en/d/d5/The_Legend_of_Zelda_film_poster.png",
+  "sonic-4-o-filme":
+    "https://upload.wikimedia.org/wikipedia/en/6/6d/Sonic_the_Hedehog_4_film_poster.jpeg",
+  "vingadores-guerras-secretas":
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Avengers_Secret_Wars_logo.jpg/500px-Avengers_Secret_Wars_logo.jpg",
+  "batman-parte-ii": "https://upload.wikimedia.org/wikipedia/en/a/a7/The_Batman_Part_II_logo.png",
+  "frozen-3": "https://upload.wikimedia.org/wikipedia/en/a/a5/Frozen_3_logo.png",
+  "shrek-5": "https://upload.wikimedia.org/wikipedia/en/b/b6/Shrek_5_film_poster.jpg",
+  "um-filme-minecraft-ao-quadrado":
+    "https://upload.wikimedia.org/wikipedia/en/c/c9/A_Minecraft_Movie_Squared_logo.jpeg",
+  "star-wars-starfighter":
+    "https://upload.wikimedia.org/wikipedia/en/1/1e/Star_Wars%2C_Starfighter_poster.jpg",
+  "homem-aranha-alem-do-aranhaverso":
+    "https://upload.wikimedia.org/wikipedia/en/0/0f/Spider-Man_Beyond_the_Spider-Verse_poster.jpg",
+  "a-era-do-gelo-mundo-de-lava":
+    "https://upload.wikimedia.org/wikipedia/en/7/7c/Ice_Age_Boiling_Point_film_poster.png",
+  "bluey-o-filme":
+    "https://upload.wikimedia.org/wikipedia/en/e/e2/The_Bluey_Movie_teaser_poster.jpg",
+  "como-treinar-o-seu-dragao-2":
+    "https://upload.wikimedia.org/wikipedia/en/e/e6/How_to_Train_Your_Dragon_2_%282027%29_poster.jpeg",
+  gatto: "https://upload.wikimedia.org/wikipedia/en/5/5e/GattoPoster.jpeg",
+  "narnia-o-sobrinho-do-mago":
+    "https://upload.wikimedia.org/wikipedia/en/2/25/Narnia_The_Magician%27s_Nephew_film.jpg",
+  "godzilla-e-kong-supernova":
+    "https://upload.wikimedia.org/wikipedia/en/8/83/Godzilla_X_Kong_Supernova_Teaser_Poster.jpg",
+  "the-exorcist-martyrs":
+    "https://upload.wikimedia.org/wikipedia/en/3/3d/The_Exorcist_Martyrs_poster.jpg",
+  "the-thomas-crown-affair":
+    "https://upload.wikimedia.org/wikipedia/en/1/16/The_Thomas_Crown_Affair_2027_poster.jpg",
+  "the-witcher-iv": "https://upload.wikimedia.org/wikipedia/en/4/4c/The_Witcher_IV_logo.png",
+  "resident-evil-veronica":
+    "https://upload.wikimedia.org/wikipedia/en/9/92/Resident_Evil_Veronica_cover_art.jpg",
+  "fable-2027": "https://upload.wikimedia.org/wikipedia/en/3/3c/Fable_cover_art.png",
+  "kingdom-hearts-iv": "https://upload.wikimedia.org/wikipedia/en/b/b2/Kingdom_Hearts_IV_logo.png",
+  "tomb-raider-legacy-of-atlantis":
+    "https://upload.wikimedia.org/wikipedia/en/5/5b/Tomb_Raider_Legacy_of_Atlantis_cover.jpg",
+  "tomb-raider-catalyst":
+    "https://upload.wikimedia.org/wikipedia/en/7/77/Tomb_Raider_Catalyst_logo.png",
+  "metro-2039": "https://upload.wikimedia.org/wikipedia/en/0/09/Metro_2039_cover_art.jpg",
+  "the-duskbloods": "https://upload.wikimedia.org/wikipedia/en/b/b4/The_Duskbloods_logo.png",
+  "god-of-war-laufey":
+    "https://upload.wikimedia.org/wikipedia/en/0/0b/God_of_War_Laufey_cover.webp",
+  "final-fantasy-vii-revelation":
+    "https://upload.wikimedia.org/wikipedia/en/4/47/Final_Fantasy_VII_Revelation_cover_art.png",
+  "spyro-a-realm-beyond":
+    "https://upload.wikimedia.org/wikipedia/en/6/69/Spyro_A_Realm_Beyond_key_art.webp",
+  "stranger-than-heaven":
+    "https://upload.wikimedia.org/wikipedia/en/4/4a/Stranger_Than_Heaven_cover_art.jpg",
+  "until-dawn-2": "https://upload.wikimedia.org/wikipedia/en/4/4a/Until_Dawn_2_cover_art.jpg",
+  "metroid-ravenous": "https://upload.wikimedia.org/wikipedia/en/9/93/MetroidRavenous.jpeg",
+  "kirby-and-the-world-beyond":
+    "https://upload.wikimedia.org/wikipedia/en/6/6a/Kirby_and_the_World_Beyond_banner.png",
+  "clockwork-revolution":
+    "https://upload.wikimedia.org/wikipedia/en/4/44/Clockwork_Revolution_cover_artwork.jpg",
+  "state-of-decay-3":
+    "https://upload.wikimedia.org/wikipedia/en/b/b2/State_of_Decay_3_cover_art.jpg",
+  "judas-2027": "https://upload.wikimedia.org/wikipedia/en/e/e1/Judas_key_art.jpg",
+  "the-elder-scrolls-vi":
+    "https://upload.wikimedia.org/wikipedia/en/f/f9/The_Elder_Scrolls_VI_Sentinel_logo.png",
+  "marvel-1943-rise-of-hydra":
+    "https://upload.wikimedia.org/wikipedia/en/7/73/Marvel_1943_Rise_of_Hydra.jpeg",
+  "beyond-good-evil-2":
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Beyond_Good_and_Evil_2_boxshot.jpg/500px-Beyond_Good_and_Evil_2_boxshot.jpg",
+  "marvel-s-iron-man":
+    "https://upload.wikimedia.org/wikipedia/en/3/3d/Marvel%27s_Iron_Man%2C_reveal_poster%2C_EA_Motive.png",
+  "vought-a-origem":
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Vought_Rising.jpg/500px-Vought_Rising.jpg",
+  "baywatch-serie":
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Baywatch_%282027_TV_series%29_logo.svg/500px-Baywatch_%282027_TV_series%29_logo.svg.png",
   "1883": "https://static.tvmaze.com/uploads/images/medium_portrait/486/1215657.jpg",
   "1923": "https://static.tvmaze.com/uploads/images/medium_portrait/557/1392576.jpg",
   "elden-ring": "https://upload.wikimedia.org/wikipedia/en/b/b9/Elden_Ring_Box_art.jpg",
@@ -523,7 +593,6 @@ export const TITLE_IMAGES: Record<string, string | null> = {
   "percy-jackson-sea-of-monsters":
     "https://upload.wikimedia.org/wikipedia/en/a/a9/Percy-Jackson-Sea-poster.jpg",
   "until-dawn": "https://upload.wikimedia.org/wikipedia/en/d/d7/Until_Dawn_cover_art.jpg",
-  "until-dawn-2": "https://upload.wikimedia.org/wikipedia/en/4/4a/Until_Dawn_2_cover_art.jpg",
   "pretty-little-liars": "https://static.tvmaze.com/uploads/images/medium_portrait/125/314775.jpg",
   ravenswood: "https://static.tvmaze.com/uploads/images/medium_portrait/1/3700.jpg",
   suits: "https://static.tvmaze.com/uploads/images/medium_portrait/393/983536.jpg",

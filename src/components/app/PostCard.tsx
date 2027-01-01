@@ -8,13 +8,21 @@ import { type FeedPost, savedIdsQuery, timeAgo } from "@/lib/db";
 import { Avatar, Poster, Stars } from "./bits";
 import { ReportButton } from "./Safety";
 
-export function PostCard({ p, meId }: { p: FeedPost; meId: string }) {
+export function PostCard({
+  p,
+  meId,
+  startOpen = false,
+}: {
+  p: FeedPost;
+  meId: string;
+  startOpen?: boolean;
+}) {
   const qc = useQueryClient();
   const { data: saved } = useQuery(savedIdsQuery);
   const liked = p.post_likes.some((l) => l.user_id === meId);
   const isSaved = saved?.has(p.id) ?? false;
   const [reveal, setReveal] = useState(!p.spoiler || p.user_id === meId);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [comment, setComment] = useState("");
   const u = p.profiles;
   const t = p.titles;

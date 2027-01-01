@@ -19,10 +19,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { meQuery, SEED_MIN_TITLES, titlesQuery } from "@/lib/db";
 import { waitingDuels } from "@/lib/arcade.functions";
 import { seedCatalog, seedReleases } from "@/lib/catalog.functions";
-import { MUSICAL_IDS, RELEASE_DATES } from "@/lib/releases";
+import { MUSICAL_IDS, RELEASE_DATES, UNDATED } from "@/lib/releases";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./bits";
 import { inboxQuery } from "./Safety";
+import { NotificationBell } from "./Notifications";
 import { Footer } from "./Footer";
 import { AppearanceMenu, WallpaperLayer } from "./Appearance";
 
@@ -70,13 +71,13 @@ function useImportOnce(needed: boolean, key: string, run: () => Promise<unknown>
 const importCatalog = () => seedCatalog();
 const importReleases = () => seedReleases();
 
-/** Imports the spreadsheet catalog, then this year's releases and the musicals, when they aren't there yet. */
+/** Imports the spreadsheet catalog, then the releases and the musicals, when they aren't there yet. */
 function useEnsureCatalog() {
   const { data: titles } = useQuery(titlesQuery);
   const empty = !!titles && titles.length < SEED_MIN_TITLES;
   const outdated = useMemo(() => {
     const ids = new Set(titles?.map((t) => t.id));
-    return [...Object.keys(RELEASE_DATES), ...MUSICAL_IDS].some((id) => !ids.has(id));
+    return [...Object.keys(RELEASE_DATES), ...UNDATED, ...MUSICAL_IDS].some((id) => !ids.has(id));
   }, [titles]);
   useImportOnce(empty, "lorebox_seeded", importCatalog);
   useImportOnce(!!titles && !empty && outdated, "lorebox_extras", importReleases);
@@ -105,7 +106,7 @@ export function Shell({ children }: { children: ReactNode }) {
     navigate({ to: "/auth", search: { redirect: undefined }, replace: true });
   }
   const linkCls =
-    "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground";
+    "flex items-center gap-2 rounded-md px-1.5 py-1.5 text-sm lg:px-3 text-muted-foreground hover:text-foreground";
   return (
     <div className="min-h-screen pb-20 md:pb-0">
       <WallpaperLayer />
@@ -137,11 +138,11 @@ export function Shell({ children }: { children: ReactNode }) {
                   <n.icon className="h-4 w-4" />
                   {alerts[n.to] && <Dot />}
                 </span>
-                <span className="hidden lg:inline">{n.label}</span>
+                <span className="hidden xl:inline">{n.label}</span>
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {community.map((n) => (
               <Link
                 key={n.to}
@@ -173,11 +174,16 @@ export function Shell({ children }: { children: ReactNode }) {
                 {unread && <Dot />}
               </Link>
             )}
+            <NotificationBell enabled={!!me} />
             <AppearanceMenu />
             {me && (
-              <Link to="/perfil" className="hidden items-center gap-2 text-sm md:flex">
+              <Link
+                to="/perfil"
+                aria-label="Meu perfil"
+                title={`@${me.username}`}
+                className="hidden shrink-0 md:block"
+              >
                 <Avatar name={me.display_name} hue={me.avatar_hue} size={28} src={me.avatar_url} />
-                <span className="hidden lg:inline">@{me.username}</span>
               </Link>
             )}
             <button

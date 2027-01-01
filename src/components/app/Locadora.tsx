@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { searchLists } from "@/lib/lists.functions";
 import { kindLabel, titlesQuery, type Kind, type Profile, type Title } from "@/lib/db";
-import { RELEASES_SHELF, seasonBadge, type Seasons } from "@/lib/releases";
+import { isReleaseShelf, notOutYet, releaseBadge, type Seasons } from "@/lib/releases";
 import { buildShelves, matchTitles } from "@/lib/shelves";
 import { useNewSeasons } from "@/lib/tvmaze";
 import { useStoreView } from "@/lib/prefs";
@@ -83,7 +83,12 @@ function AisleSign({ children }: { children: string }) {
   return <h2 className="aisle-sign px-4 py-1.5 text-sm sm:text-base">{children}</h2>;
 }
 
-/** One shelf that scrolls sideways. */
+/** Keeps short shelves side by side instead of one per row. */
+export const ShelfWall = ({ children }: { children: ReactNode }) => (
+  <div className="flex flex-wrap gap-x-5">{children}</div>
+);
+
+/** One shelf, as wide as its titles; when they don't fit the page it scrolls sideways. */
 export function Shelf({
   name,
   titles,
@@ -105,12 +110,20 @@ export function Shelf({
   notes?: Record<string, CaseNote>;
 }) {
   const row = useRef<HTMLUListElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = row.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => setScrolls(el.scrollWidth > el.clientWidth + 1));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [titles.length]);
   const slide = (dir: 1 | -1) =>
     row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: "smooth" });
   const arrow =
     "hidden h-8 w-8 place-items-center rounded-md border border-border bg-card text-foreground hover:border-primary sm:grid";
   return (
-    <section className="mt-8">
+    <section className="mt-8 w-fit max-w-full">
       <div className="flex items-end justify-between gap-3 px-3">
         <AisleSign>{name}</AisleSign>
         <div className="flex items-center gap-2 pb-1.5">
@@ -123,12 +136,16 @@ export function Shelf({
               Ver os {total}
             </button>
           )}
-          <button onClick={() => slide(-1)} aria-label={`Voltar em ${name}`} className={arrow}>
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button onClick={() => slide(1)} aria-label={`Avançar em ${name}`} className={arrow}>
-            <ChevronRight className="h-4 w-4" />
-          </button>
+          {scrolls && (
+            <>
+              <button onClick={() => slide(-1)} aria-label={`Voltar em ${name}`} className={arrow}>
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button onClick={() => slide(1)} aria-label={`Avançar em ${name}`} className={arrow}>
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </>
+          )}
         </div>
       </div>
       <ul ref={row} className="shelf shelf-row no-scrollbar flex overflow-x-auto px-2 pt-5">
@@ -136,10 +153,10 @@ export function Shelf({
           <li key={t.id} className="relative -mt-5 w-32 shrink-0 pt-5 sm:w-40">
             <RentalCase
               t={t}
-              badge={genre === RELEASES_SHELF ? seasonBadge(t, seasons) : null}
+              badge={isReleaseShelf(genre) ? releaseBadge(t, genre, seasons) : null}
               {...notes?.[t.id]}
             />
-            {genre && <EditGenre title={t} genre={genre} />}
+            {genre && !isReleaseShelf(genre) && <EditGenre title={t} genre={genre} />}
           </li>
         ))}
       </ul>
@@ -269,6 +286,9 @@ export function StoreFront({
   );
 }
 
+/** Up to this many titles the shelf is only as wide as they are. */
+const FEW = 6;
+
 /** Filtered titles, laid out on as many shelves as they need. */
 export function ResultShelf({
   name,
@@ -288,8 +308,9 @@ export function ResultShelf({
   /** By title id. */
   notes?: Record<string, CaseNote>;
 }) {
+  const few = titles.length <= FEW;
   return (
-    <section className="mt-8">
+    <section className={cn("mt-8", few && "w-fit max-w-full")}>
       <div className="flex items-end justify-between gap-3 px-3">
         <AisleSign>{name}</AisleSign>
         <div className="flex items-center gap-3 pb-1.5 text-sm">
@@ -304,15 +325,20 @@ export function ResultShelf({
           )}
         </div>
       </div>
-      <ul className="shelf shelf-grid grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6">
+      <ul
+        className={cn(
+          "shelf shelf-grid",
+          few ? "flex flex-wrap" : "grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6",
+        )}
+      >
         {titles.map((t) => (
-          <li key={t.id} className="relative pt-5">
+          <li key={t.id} className={cn("relative pt-5", few && "w-36 shrink-0 sm:w-44")}>
             <RentalCase
               t={t}
-              badge={genre === RELEASES_SHELF ? seasonBadge(t, seasons) : null}
+              badge={isReleaseShelf(genre) ? releaseBadge(t, genre, seasons) : null}
               {...notes?.[t.id]}
             />
-            {genre && <EditGenre title={t} genre={genre} />}
+            {genre && !isReleaseShelf(genre) && <EditGenre title={t} genre={genre} />}
           </li>
         ))}
       </ul>
@@ -375,7 +401,9 @@ export function Locadora() {
     () => (titles ?? []).filter((t) => k === "all" || t.kind === k),
     [titles, k],
   );
-  const clerk = useClerk(inAisle);
+  // The clerk only suggests what is already out.
+  const inStock = useMemo(() => inAisle.filter((t) => !notOutYet(t)), [inAisle]);
+  const clerk = useClerk(inStock);
   const shelves = useMemo(() => buildShelves(inAisle, seasons), [inAisle, seasons]);
   const browsing = !ql && !genre;
   const found = browsing ? [] : matchTitles(inAisle, ql, genre, seasons);
@@ -384,7 +412,7 @@ export function Locadora() {
     const all = [...new Set(inAisle.flatMap((t) => t.genres))].sort((a, b) =>
       a.localeCompare(b, "pt-BR"),
     );
-    return shelves.some((s) => s.genre === RELEASES_SHELF) ? [RELEASES_SHELF, ...all] : all;
+    return [...shelves.map((s) => s.genre).filter(isReleaseShelf), ...all];
   }, [inAisle, shelves]);
 
   function changeAisle(next: Kind | "all") {
@@ -410,7 +438,7 @@ export function Locadora() {
         ))}
       </StoreFront>
 
-      <ClerkTip clerk={clerk} pool={inAisle} />
+      <ClerkTip clerk={clerk} pool={inStock} />
       <ViewSwitch />
 
       {ql.length >= 2 && people && people.length > 0 && (
@@ -450,19 +478,21 @@ export function Locadora() {
           onGenre={setGenre}
         />
       )}
-      {view === "locadora" &&
-        browsing &&
-        shelves.map((s) => (
-          <Shelf
-            key={`${k}-${s.name}`}
-            name={s.name}
-            titles={s.titles}
-            total={s.total}
-            genre={s.genre}
-            seasons={seasons}
-            {...(s.genre ? { onOpen: () => setGenre(s.genre), action: plus(s.genre) } : {})}
-          />
-        ))}
+      {view === "locadora" && browsing && (
+        <ShelfWall>
+          {shelves.map((s) => (
+            <Shelf
+              key={`${k}-${s.name}`}
+              name={s.name}
+              titles={s.titles}
+              total={s.total}
+              genre={s.genre}
+              seasons={seasons}
+              {...(s.genre ? { onOpen: () => setGenre(s.genre), action: plus(s.genre) } : {})}
+            />
+          ))}
+        </ShelfWall>
+      )}
 
       {view === "locadora" && !browsing && found.length > 0 && (
         <ResultShelf

@@ -19,6 +19,7 @@ import { Route as AuthenticatedFeedRouteImport } from './routes/_authenticated/f
 import { Route as AuthenticatedFilmesRouteImport } from './routes/_authenticated/filmes'
 import { Route as AuthenticatedJogosRouteImport } from './routes/_authenticated/jogos'
 import { Route as AuthenticatedModeracaoRouteImport } from './routes/_authenticated/moderacao'
+import { Route as AuthenticatedNotificacoesRouteImport } from './routes/_authenticated/notificacoes'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedPrivacidadeRouteImport } from './routes/_authenticated/privacidade'
 import { Route as AuthenticatedSeriesRouteImport } from './routes/_authenticated/series'
@@ -34,6 +35,7 @@ import { Route as AuthenticatedGruposIdRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedListasIdRouteImport } from './routes/_authenticated/listas.$id'
 import { Route as AuthenticatedMensagensIndexRouteImport } from './routes/_authenticated/mensagens.index'
 import { Route as AuthenticatedMensagensIdRouteImport } from './routes/_authenticated/mensagens.$id'
+import { Route as AuthenticatedPublicacaoIdRouteImport } from './routes/_authenticated/publicacao.$id'
 import { Route as AuthenticatedTierlistIdRouteImport } from './routes/_authenticated/tierlist.$id'
 import { Route as AuthenticatedTierlistNovaRouteImport } from './routes/_authenticated/tierlist.nova'
 import { Route as AuthenticatedTituloIdRouteImport } from './routes/_authenticated/titulo.$id'
@@ -100,6 +102,12 @@ const AuthenticatedModeracaoRoute = AuthenticatedModeracaoRouteImport.update({
   path: '/moderacao',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedNotificacoesRoute =
+  AuthenticatedNotificacoesRouteImport.update({
+    id: '/notificacoes',
+    path: '/notificacoes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
@@ -182,6 +190,12 @@ const AuthenticatedMensagensIdRoute =
   AuthenticatedMensagensIdRouteImport.update({
     id: '/mensagens/$id',
     path: '/mensagens/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPublicacaoIdRoute =
+  AuthenticatedPublicacaoIdRouteImport.update({
+    id: '/publicacao/$id',
+    path: '/publicacao/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedTierlistIdRoute = AuthenticatedTierlistIdRouteImport.update({
@@ -276,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/filmes': typeof AuthenticatedFilmesRoute
   '/jogos': typeof AuthenticatedJogosRoute
   '/moderacao': typeof AuthenticatedModeracaoRoute
+  '/notificacoes': typeof AuthenticatedNotificacoesRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/privacidade': typeof AuthenticatedPrivacidadeRoute
   '/series': typeof AuthenticatedSeriesRoute
@@ -286,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/listas/$id': typeof AuthenticatedListasIdRoute
   '/mensagens/$id': typeof AuthenticatedMensagensIdRoute
+  '/publicacao/$id': typeof AuthenticatedPublicacaoIdRoute
   '/tierlist/$id': typeof AuthenticatedTierlistIdRoute
   '/tierlist/nova': typeof AuthenticatedTierlistNovaRoute
   '/titulo/$id': typeof AuthenticatedTituloIdRoute
@@ -318,6 +334,7 @@ export interface FileRoutesByTo {
   '/filmes': typeof AuthenticatedFilmesRoute
   '/jogos': typeof AuthenticatedJogosRoute
   '/moderacao': typeof AuthenticatedModeracaoRoute
+  '/notificacoes': typeof AuthenticatedNotificacoesRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/privacidade': typeof AuthenticatedPrivacidadeRoute
   '/series': typeof AuthenticatedSeriesRoute
@@ -328,6 +345,7 @@ export interface FileRoutesByTo {
   '/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/listas/$id': typeof AuthenticatedListasIdRoute
   '/mensagens/$id': typeof AuthenticatedMensagensIdRoute
+  '/publicacao/$id': typeof AuthenticatedPublicacaoIdRoute
   '/tierlist/$id': typeof AuthenticatedTierlistIdRoute
   '/tierlist/nova': typeof AuthenticatedTierlistNovaRoute
   '/titulo/$id': typeof AuthenticatedTituloIdRoute
@@ -362,6 +380,7 @@ export interface FileRoutesById {
   '/_authenticated/filmes': typeof AuthenticatedFilmesRoute
   '/_authenticated/jogos': typeof AuthenticatedJogosRoute
   '/_authenticated/moderacao': typeof AuthenticatedModeracaoRoute
+  '/_authenticated/notificacoes': typeof AuthenticatedNotificacoesRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/privacidade': typeof AuthenticatedPrivacidadeRoute
   '/_authenticated/series': typeof AuthenticatedSeriesRoute
@@ -372,6 +391,7 @@ export interface FileRoutesById {
   '/_authenticated/grupos/$id': typeof AuthenticatedGruposIdRoute
   '/_authenticated/listas/$id': typeof AuthenticatedListasIdRoute
   '/_authenticated/mensagens/$id': typeof AuthenticatedMensagensIdRoute
+  '/_authenticated/publicacao/$id': typeof AuthenticatedPublicacaoIdRoute
   '/_authenticated/tierlist/$id': typeof AuthenticatedTierlistIdRoute
   '/_authenticated/tierlist/nova': typeof AuthenticatedTierlistNovaRoute
   '/_authenticated/titulo/$id': typeof AuthenticatedTituloIdRoute
@@ -406,6 +426,7 @@ export interface FileRouteTypes {
     | '/filmes'
     | '/jogos'
     | '/moderacao'
+    | '/notificacoes'
     | '/perfil'
     | '/privacidade'
     | '/series'
@@ -416,6 +437,7 @@ export interface FileRouteTypes {
     | '/grupos/$id'
     | '/listas/$id'
     | '/mensagens/$id'
+    | '/publicacao/$id'
     | '/tierlist/$id'
     | '/tierlist/nova'
     | '/titulo/$id'
@@ -448,6 +470,7 @@ export interface FileRouteTypes {
     | '/filmes'
     | '/jogos'
     | '/moderacao'
+    | '/notificacoes'
     | '/perfil'
     | '/privacidade'
     | '/series'
@@ -458,6 +481,7 @@ export interface FileRouteTypes {
     | '/grupos/$id'
     | '/listas/$id'
     | '/mensagens/$id'
+    | '/publicacao/$id'
     | '/tierlist/$id'
     | '/tierlist/nova'
     | '/titulo/$id'
@@ -491,6 +515,7 @@ export interface FileRouteTypes {
     | '/_authenticated/filmes'
     | '/_authenticated/jogos'
     | '/_authenticated/moderacao'
+    | '/_authenticated/notificacoes'
     | '/_authenticated/perfil'
     | '/_authenticated/privacidade'
     | '/_authenticated/series'
@@ -501,6 +526,7 @@ export interface FileRouteTypes {
     | '/_authenticated/grupos/$id'
     | '/_authenticated/listas/$id'
     | '/_authenticated/mensagens/$id'
+    | '/_authenticated/publicacao/$id'
     | '/_authenticated/tierlist/$id'
     | '/_authenticated/tierlist/nova'
     | '/_authenticated/titulo/$id'
@@ -609,6 +635,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedModeracaoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/notificacoes': {
+      id: '/_authenticated/notificacoes'
+      path: '/notificacoes'
+      fullPath: '/notificacoes'
+      preLoaderRoute: typeof AuthenticatedNotificacoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/perfil': {
       id: '/_authenticated/perfil'
       path: '/perfil'
@@ -712,6 +745,13 @@ declare module '@tanstack/react-router' {
       path: '/mensagens/$id'
       fullPath: '/mensagens/$id'
       preLoaderRoute: typeof AuthenticatedMensagensIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/publicacao/$id': {
+      id: '/_authenticated/publicacao/$id'
+      path: '/publicacao/$id'
+      fullPath: '/publicacao/$id'
+      preLoaderRoute: typeof AuthenticatedPublicacaoIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/tierlist/$id': {
@@ -837,6 +877,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFilmesRoute: typeof AuthenticatedFilmesRoute
   AuthenticatedJogosRoute: typeof AuthenticatedJogosRoute
   AuthenticatedModeracaoRoute: typeof AuthenticatedModeracaoRoute
+  AuthenticatedNotificacoesRoute: typeof AuthenticatedNotificacoesRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedPrivacidadeRoute: typeof AuthenticatedPrivacidadeRoute
   AuthenticatedSeriesRoute: typeof AuthenticatedSeriesRoute
@@ -847,6 +888,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGruposIdRoute: typeof AuthenticatedGruposIdRoute
   AuthenticatedListasIdRoute: typeof AuthenticatedListasIdRoute
   AuthenticatedMensagensIdRoute: typeof AuthenticatedMensagensIdRoute
+  AuthenticatedPublicacaoIdRoute: typeof AuthenticatedPublicacaoIdRoute
   AuthenticatedTierlistIdRoute: typeof AuthenticatedTierlistIdRoute
   AuthenticatedTierlistNovaRoute: typeof AuthenticatedTierlistNovaRoute
   AuthenticatedTituloIdRoute: typeof AuthenticatedTituloIdRoute
@@ -866,6 +908,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFilmesRoute: AuthenticatedFilmesRoute,
   AuthenticatedJogosRoute: AuthenticatedJogosRoute,
   AuthenticatedModeracaoRoute: AuthenticatedModeracaoRoute,
+  AuthenticatedNotificacoesRoute: AuthenticatedNotificacoesRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedPrivacidadeRoute: AuthenticatedPrivacidadeRoute,
   AuthenticatedSeriesRoute: AuthenticatedSeriesRoute,
@@ -876,6 +919,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGruposIdRoute: AuthenticatedGruposIdRoute,
   AuthenticatedListasIdRoute: AuthenticatedListasIdRoute,
   AuthenticatedMensagensIdRoute: AuthenticatedMensagensIdRoute,
+  AuthenticatedPublicacaoIdRoute: AuthenticatedPublicacaoIdRoute,
   AuthenticatedTierlistIdRoute: AuthenticatedTierlistIdRoute,
   AuthenticatedTierlistNovaRoute: AuthenticatedTierlistNovaRoute,
   AuthenticatedTituloIdRoute: AuthenticatedTituloIdRoute,

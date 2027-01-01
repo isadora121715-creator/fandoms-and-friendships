@@ -1,6 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { notOutYet } from "./releases";
+import { MERGED } from "./same-title";
 import { notDiscoverable } from "./safety.functions";
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -73,7 +75,8 @@ export const meQuery = queryOptions({
 
 export const titlesQuery = queryOptions({
   queryKey: ["titles"],
-  queryFn: async () => must(await supabase.from("titles").select("*").order("name")),
+  queryFn: async () =>
+    must(await supabase.from("titles").select("*").order("name")).filter((t) => !(t.id in MERGED)),
   staleTime: 5 * 60_000,
 });
 
@@ -98,6 +101,15 @@ export const titleQuery = (id: string) =>
 
 const POST_SELECT =
   "*, profiles(id,username,display_name,avatar_hue,avatar_url), titles(*), post_likes(user_id), comments(count)";
+
+export const postQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["feed", "post", id],
+    queryFn: async () =>
+      must(
+        await supabase.from("posts").select(POST_SELECT).eq("id", id).maybeSingle(),
+      ) as unknown as FeedPost | null,
+  });
 
 export const feedQuery = (scope: "seguindo" | "todos", userId: string) =>
   queryOptions({
@@ -267,7 +279,7 @@ export function recommendFor(all: Title[], lib: LibEntry[], favGenres: string[])
     ),
   );
   return all
-    .filter((t) => !seen.has(t.id))
+    .filter((t) => !seen.has(t.id) && !notOutYet(t))
     .map((t) => ({ t, s: t.genres.reduce((s, g) => s + (weight.get(g) ?? 0), 0) }))
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s)

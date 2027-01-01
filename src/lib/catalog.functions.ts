@@ -2,6 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { genresFrom } from "./genres";
+import { every } from "./competition-db";
+import { missingColumn, openDb, type From } from "./people-db";
+import { externalId, findSame, type KnownTitle } from "./same-title";
 
 /**
  * Catalog server functions. Writes go through the service-role client because the
@@ -318,25 +321,34 @@ export const titleShow = createServerFn({ method: "POST" })
     return { showId: null };
   });
 
+/** The catalog as findSame needs it, with the external ids once that column exists. */
+async function knownTitles(from: From): Promise<KnownTitle[]> {
+  const probe = await from("titles").select("external_id").limit(1);
+  const cols = "id, kind, name, year" + (missingColumn(probe.error) ? "" : ", external_id");
+  return every<KnownTitle>(() => from("titles").select(cols), ["id"]);
+}
+
 const trimSynopsis = (s: string) => (s.length > 700 ? s.slice(0, 697).trimEnd() + "…" : s);
 
 /**
- * Adds this year's releases and the musicals that the catalog doesn't have yet. A title someone
- * already added under the same name is kept as it is.
+ * Adds the releases, what is coming and the musicals that the catalog doesn't have yet. A title someone
+ * already added is kept as it is.
  */
 export const seedReleases = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { RELEASES } = await import("./releases-data");
+    const { UPCOMING } = await import("./upcoming-data");
     const { MUSICALS, ALSO_MUSICAL } = await import("./musicals-data");
-    const now = await supabaseAdmin.from("titles").select("id, kind, name");
-    if (now.error) throw new Error(now.error.message);
-    const key = (t: { kind: string; name: string }) => `${t.kind}:${slugify(t.name)}`;
-    const ids = new Set(now.data.map((t) => t.id));
-    const names = new Set(now.data.map(key));
-    const rows = [...RELEASES, ...MUSICALS]
-      .filter((t) => !ids.has(t.id) && !names.has(key(t)))
+    const { EXTERNAL_IDS } = await import("./external-ids");
+    const now = await knownTitles(await openDb());
+    const ids = new Set(now.map((t) => t.id));
+    const rows = [...RELEASES, ...UPCOMING, ...MUSICALS]
+      .filter(
+        (t) =>
+          !ids.has(t.id) && !findSame(now, { ...t, qid: EXTERNAL_IDS[t.id] ?? null }, EXTERNAL_IDS),
+      )
       .map((t) => ({
         ...t,
         hue: hueFor(t.id),
@@ -396,16 +408,16 @@ export const importTitle = createServerFn({ method: "POST" })
     if (!s) throw new Error("Não encontramos esse título na Wikipédia.");
     const name = cleanName(s.title);
 
-    const existing = await supabaseAdmin
-      .from("titles")
-      .select("id")
-      .eq("kind", data.kind)
-      .ilike("name", name)
-      .limit(1)
-      .maybeSingle();
-    if (existing.data) return { id: existing.data.id, cover: null as string | null };
-
-    const year = yearFrom(s.description, s.extract.split(". ")[0]);
+    const from = await openDb();
+    const { EXTERNAL_IDS } = await import("./external-ids");
+    const [known, qid] = await Promise.all([
+      knownTitles(from),
+      attempt(() => pageItem("pt", s.title)),
+    ]);
+    const item = qid ? await attempt(() => itemDates(qid)) : null;
+    const year = item?.year || yearFrom(s.description, s.extract.split(". ")[0]);
+    const existing = findSame(known, { kind: data.kind, name, year, qid }, EXTERNAL_IDS);
+    if (existing) return { id: existing.id, cover: null as string | null };
     // Look the cover up right away so the new title shows its image as soon as it opens.
     const coverPromise = attempt(() => findCover({ name, kind: data.kind, year }));
     const genresPromise = attempt(async () =>
@@ -422,7 +434,7 @@ export const importTitle = createServerFn({ method: "POST" })
     const id = candidates.find((c) => !(taken.data ?? []).some((t) => t.id === c))!;
 
     const genres = await genresPromise;
-    const { error } = await supabaseAdmin.from("titles").insert({
+    const row = {
       id,
       kind: data.kind,
       name,
@@ -433,7 +445,15 @@ export const importTitle = createServerFn({ method: "POST" })
       synopsis: trimSynopsis(s.extract),
       info: s.description ? s.description[0]!.toUpperCase() + s.description.slice(1) : "",
       hue: hueFor(id),
-    });
+    };
+    const identity = { external_id: qid && externalId(qid), released_on: item?.date ?? null };
+    let { error } = await from("titles").insert({ ...row, ...identity });
+    if (missingColumn(error)) ({ error } = await from("titles").insert(row));
+    if (error?.code === "23505" && qid) {
+      // Someone else added the same title a moment ago.
+      const other = await from("titles").select("id").eq("external_id", externalId(qid)).single();
+      if (other.data) return { id: (other.data as { id: string }).id, cover: await coverPromise };
+    }
     if (error) throw new Error(error.message);
     return { id, cover: await coverPromise };
   });
@@ -495,6 +515,7 @@ async function wikidata<T>(params: Record<string, string>): Promise<T> {
 }
 
 type WdClaim = {
+  rank?: string;
   mainsnak: { datavalue?: { value: unknown } };
   qualifiers?: Record<string, { datavalue?: { value: unknown } }[]>;
 };
@@ -502,6 +523,38 @@ type WdEntity = {
   labels?: Record<string, { value: string }>;
   claims?: Record<string, WdClaim[]>;
 };
+
+/** Wikidata item ("Q...") of a Wikipedia page. */
+async function pageItem(host: "pt" | "en", title: string): Promise<string | null> {
+  const r = await wikiApi(host, {
+    action: "query",
+    titles: title,
+    redirects: "1",
+    prop: "pageprops",
+    ppprop: "wikibase_item",
+  });
+  const page = r?.query?.pages?.[0] as { pageprops?: { wikibase_item?: string } } | undefined;
+  return page?.pageprops?.wikibase_item ?? null;
+}
+
+/** First release (or first episode) of an item: the year, and the day when it is known. */
+async function itemDates(qid: string): Promise<{ year: number; date: string | null }> {
+  const r = await wikidata<{ entities: Record<string, WdEntity> }>({
+    action: "wbgetentities",
+    ids: qid,
+    props: "claims",
+  });
+  const claims = r.entities[qid]?.claims ?? {};
+  const all = [...(claims["P577"] ?? []), ...(claims["P580"] ?? [])].flatMap((c) => {
+    const v = c.mainsnak.datavalue?.value as { time: string; precision: number } | undefined;
+    return v && c.rank !== "deprecated"
+      ? [{ day: v.time.slice(1, 11), exact: v.precision > 10 }]
+      : [];
+  });
+  const first = (list: typeof all) => list.map((d) => d.day).sort()[0];
+  const date = first(all.filter((d) => d.exact)) ?? null;
+  return { year: Number((date ?? first(all))?.slice(0, 4) ?? 0), date };
+}
 
 /** Wikidata item of a film's Wikipedia page (Portuguese first, then English). */
 async function filmItem(t: { name: string; year: number }) {
@@ -512,15 +565,7 @@ async function filmItem(t: { name: string; year: number }) {
       host === "pt" ? KIND_RE.filme : EN_KIND_RE.filme,
     );
     if (!page) continue;
-    const r = await wikiApi(host, {
-      action: "query",
-      titles: page.title,
-      redirects: "1",
-      prop: "pageprops",
-      ppprop: "wikibase_item",
-    });
-    const qid = (r?.query?.pages?.[0] as { pageprops?: { wikibase_item?: string } } | undefined)
-      ?.pageprops?.wikibase_item;
+    const qid = await pageItem(host, page.title);
     if (qid) return qid;
   }
   return null;

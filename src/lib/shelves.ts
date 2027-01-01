@@ -1,5 +1,5 @@
 import type { Title } from "@/lib/db";
-import { RELEASES_SHELF, releasesOf, type Seasons } from "@/lib/releases";
+import { isReleaseShelf, RELEASE_SHELVES, releasesOf, type Seasons } from "@/lib/releases";
 
 export type ShelfData = { name: string; genre: string | null; titles: Title[]; total: number };
 
@@ -7,13 +7,17 @@ const PER_SHELF = 20;
 const MIN_PER_GENRE = 4;
 const MAX_GENRES = 12;
 
-/** This year's releases first, then one shelf per genre, from the fullest to the emptiest. */
+/** What just came out and what is coming first, then one shelf per genre, from the fullest to the emptiest. */
 export function buildShelves(titles: Title[], seasons?: Seasons): ShelfData[] {
   if (titles.length === 0) return [];
   const byGenre = new Map<string, Title[]>();
   for (const t of titles)
     for (const g of new Set(t.genres)) byGenre.set(g, [...(byGenre.get(g) ?? []), t]);
-  const releases = releasesOf(titles, seasons);
+  const releases = RELEASE_SHELVES.map((name) => ({
+    name,
+    genre: name,
+    titles: releasesOf(titles, name, seasons),
+  })).filter((s) => s.titles.length > 0);
   const genres = [...byGenre]
     .filter(([, list]) => list.length >= MIN_PER_GENRE)
     .sort((a, b) => b[1].length - a[1].length)
@@ -30,16 +34,11 @@ export function buildShelves(titles: Title[], seasons?: Seasons): ShelfData[] {
   const shown = new Set(genres.map((s) => s.genre));
   const rest = titles.filter((t) => !t.genres.some((g) => shown.has(g)));
   return [
-    ...(releases.length > 0
-      ? [
-          {
-            name: RELEASES_SHELF,
-            genre: RELEASES_SHELF,
-            titles: releases.slice(0, PER_SHELF),
-            total: releases.length,
-          },
-        ]
-      : []),
+    ...releases.map((s) => ({
+      ...s,
+      titles: s.titles.slice(0, PER_SHELF),
+      total: s.titles.length,
+    })),
     ...genres,
     ...(rest.length > 0 ? [{ name: "Outros", genre: null, titles: rest, total: rest.length }] : []),
   ];
@@ -53,8 +52,8 @@ export function matchTitles(
   seasons?: Seasons,
 ): Title[] {
   const ql = text.trim().toLowerCase();
-  const onReleases = genre === RELEASES_SHELF;
-  return (onReleases ? releasesOf(titles, seasons) : titles).filter(
+  const onReleases = isReleaseShelf(genre);
+  return (onReleases ? releasesOf(titles, genre, seasons) : titles).filter(
     (t) =>
       (!genre || onReleases || t.genres.includes(genre)) &&
       (!ql ||

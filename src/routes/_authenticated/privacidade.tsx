@@ -116,7 +116,8 @@ function PrivacyPage() {
               <span>
                 <span className="font-semibold">Aparecer em Descobrir e nas sugestões</span>
                 <span className="block text-sm text-muted-foreground">
-                  Desligado, só acha você quem pesquisar seu nome.
+                  Desligado, só acha você quem pesquisar seu nome, e a página Descobrir também não
+                  mostra pessoas para você.
                 </span>
               </span>
               <input

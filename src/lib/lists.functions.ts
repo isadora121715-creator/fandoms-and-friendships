@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { hiddenFrom, openDb } from "./people-db";
+import { hiddenFrom, openDb, rowsOrNone } from "./people-db";
 
 /**
  * Custom lists ("Jogos para jogar com amigos"): each one is public (any signed-in user can open
@@ -156,6 +156,35 @@ export const searchLists = createServerFn({ method: "POST" })
       .filter((l) => !hidden.has(l.user_id))
       .slice(0, 6)
       .map(toList);
+  });
+
+/** Public lists to discover: from people who agreed to be suggested, closest to the taste first. */
+export const suggestedLists = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<UserList[]> => {
+    const from = await db();
+    const open = await openDb();
+    const [r, hidden, shy, mine] = await Promise.all([
+      from("lists")
+        .select(COLS)
+        .eq("is_public", true)
+        .order("updated_at", { ascending: false })
+        .limit(60),
+      hiddenFrom(open, context.userId),
+      open("privacy_settings").select("user_id").eq("discoverable", false),
+      open("library_entries").select("title_id").eq("user_id", context.userId).limit(1000),
+    ]);
+    if (missing(r.error)) return [];
+    rowsOrNone<{ user_id: string }>(shy).forEach((p) => hidden.add(p.user_id));
+    const known = new Set(rowsOrNone<{ title_id: string }>(mine).map((e) => e.title_id));
+    return check<Row[]>(r)
+      .filter((l) => l.user_id !== context.userId && !hidden.has(l.user_id))
+      .map(toList)
+      .filter((l) => l.titles.length >= 3)
+      .map((l) => ({ l, n: l.titles.filter((t) => known.has(t.id)).length }))
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 4)
+      .map((x) => x.l);
   });
 
 /** Creates a list, optionally with a first title in it. */

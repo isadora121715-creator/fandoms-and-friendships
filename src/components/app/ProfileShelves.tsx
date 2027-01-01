@@ -1,6 +1,6 @@
 import { kindPlural, type Kind, type LibEntry, type Title } from "@/lib/db";
 import { inProgress, isWish, type ShelfId } from "@/lib/universe";
-import { ResultShelf, Shelf, type CaseNote } from "./Locadora";
+import { ResultShelf, Shelf, ShelfWall, type CaseNote } from "./Locadora";
 
 /** Profile library dressed as the rental store: the person's own shelves. */
 const KINDS: Kind[] = ["filme", "serie", "jogo"];
@@ -46,17 +46,21 @@ export function FavoriteShelves({
     { id: "andamento", name: "Em andamento", entries: lib.filter(inProgress).filter(isEntry) },
     { id: "desejos", name: "Quero ver e jogar", entries: lib.filter(isWish).filter(isEntry) },
   ];
-  return shelves
-    .filter((s) => show.includes(s.id) && s.entries.length > 0)
-    .map((s) => (
-      <Shelf
-        key={s.id}
-        name={s.name}
-        titles={s.entries.map((l) => l.titles)}
-        total={s.entries.length}
-        notes={notesOf(s.entries)}
-      />
-    ));
+  return (
+    <ShelfWall>
+      {shelves
+        .filter((s) => show.includes(s.id) && s.entries.length > 0)
+        .map((s) => (
+          <Shelf
+            key={s.id}
+            name={s.name}
+            titles={s.entries.map((l) => l.titles)}
+            total={s.entries.length}
+            notes={notesOf(s.entries)}
+          />
+        ))}
+    </ShelfWall>
+  );
 }
 
 /** Everything of one kind in the library, on as many shelves as it needs. */
