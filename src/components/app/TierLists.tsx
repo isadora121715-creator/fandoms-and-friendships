@@ -20,6 +20,7 @@ export const KIND_LABEL: Record<TierKind, string> = {
   serie: "Séries",
   filme: "Filmes",
   jogo: "Jogos",
+  livro: "Livros",
   personagem: "Personagens",
 };
 export const FORMAT_LABEL: Record<TierFormat, string> = {

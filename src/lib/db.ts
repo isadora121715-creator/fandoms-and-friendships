@@ -1,13 +1,16 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { BOOK_GENRES } from "./genres";
 import { notOutYet } from "./releases";
 import { MERGED } from "./same-title";
 import { notDiscoverable } from "./safety.functions";
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type Title = Database["public"]["Tables"]["titles"]["Row"];
-export type Kind = "jogo" | "serie" | "filme";
+export type Kind = "jogo" | "serie" | "filme" | "livro";
+/** What is watched or played: the kinds looked up on Wikipedia, and the ones in competitions and the Arcade. */
+export type ScreenKind = Exclude<Kind, "livro">;
 export type LibEntry = Database["public"]["Tables"]["library_entries"]["Row"] & {
   titles: Title | null;
 };
@@ -18,13 +21,24 @@ export type FeedPost = Database["public"]["Tables"]["posts"]["Row"] & {
   comments: { count: number }[];
 };
 
-export const kindLabel: Record<Kind, string> = { jogo: "Jogo", serie: "Série", filme: "Filme" };
+export const kindLabel: Record<Kind, string> = {
+  jogo: "Jogo",
+  serie: "Série",
+  filme: "Filme",
+  livro: "Livro",
+};
 export const statuses: Record<Kind, string[]> = {
   jogo: ["Quero jogar", "Jogando", "Concluído", "Abandonado"],
   serie: ["Quero assistir", "Assistindo", "Assistido", "Abandonado"],
   filme: ["Quero assistir", "Assistido", "Abandonado"],
+  livro: ["Quero ler", "Lendo", "Lido", "Pausado", "Abandonado", "Relendo"],
 };
-export const kindPlural: Record<Kind, string> = { jogo: "Jogos", serie: "Séries", filme: "Filmes" };
+export const kindPlural: Record<Kind, string> = {
+  jogo: "Jogos",
+  serie: "Séries",
+  filme: "Filmes",
+  livro: "Livros",
+};
 export const GENRES = [
   "RPG",
   "Ação",
@@ -51,6 +65,7 @@ export const GENRES = [
   "Mistério",
   "Terror",
   "Musical",
+  ...BOOK_GENRES,
 ];
 
 /** Below this many titles the spreadsheet catalog hasn't been imported yet. */
@@ -59,7 +74,7 @@ export const SEED_MIN_TITLES = 300;
 /** Data type of the success branch of a Supabase response (keeps `null` for maybeSingle). */
 type Ok<R> = R extends { error: null; data: infer D } ? D : never;
 
-function must<R extends { data: unknown; error: { message: string } | null }>(r: R): Ok<R> {
+export function must<R extends { data: unknown; error: { message: string } | null }>(r: R): Ok<R> {
   if (r.error) throw new Error(r.error.message);
   return r.data as Ok<R>;
 }
@@ -73,10 +88,25 @@ export const meQuery = queryOptions({
   },
 });
 
+const PAGE = 1000;
 export const titlesQuery = queryOptions({
   queryKey: ["titles"],
-  queryFn: async () =>
-    must(await supabase.from("titles").select("*").order("name")).filter((t) => !(t.id in MERGED)),
+  queryFn: async () => {
+    // The API answers 1000 rows at a time, and the catalog can be larger than that.
+    const all: Title[] = [];
+    for (;;) {
+      const page = must(
+        await supabase
+          .from("titles")
+          .select("*")
+          .order("name")
+          .order("id")
+          .range(all.length, all.length + PAGE - 1),
+      );
+      all.push(...page);
+      if (page.length < PAGE) return all.filter((t) => !(t.id in MERGED));
+    }
+  },
   staleTime: 5 * 60_000,
 });
 

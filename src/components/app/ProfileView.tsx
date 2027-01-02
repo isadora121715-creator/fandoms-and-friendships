@@ -19,6 +19,7 @@ import {
   profileByUsernameQuery,
   savedPostsQuery,
   userPostsQuery,
+  kindLabel,
   type Kind,
   type LibEntry,
   type Profile,
@@ -62,6 +63,7 @@ const tabs: { k: Tab; l: string; own?: boolean }[] = [
   { k: "jogo", l: "Jogos" },
   { k: "serie", l: "Séries" },
   { k: "filme", l: "Filmes" },
+  { k: "livro", l: "Livros" },
   { k: "medalhas", l: "Medalhas" },
   { k: "tier", l: "Tier lists" },
   { k: "diarios", l: "Diários" },
@@ -122,7 +124,7 @@ export function ProfileView({ username, me }: { username: string; me: Profile })
     (t) =>
       !access?.hidden &&
       (!t.own || isMe) &&
-      ((t.k !== "jogo" && t.k !== "serie" && t.k !== "filme") || style.shelves.includes(t.k)) &&
+      (!(t.k in kindLabel) || (style.shelves as string[]).includes(t.k)) &&
       (t.k !== "listas" || hasLists) &&
       (t.k !== "diarios" || hasDiaries) &&
       (t.k !== "medalhas" || medals.length > 0) &&

@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,6 +28,7 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 - Group and list tables (`groups`, `group_members`, `group_messages`, `lists`, `list_items`) are server-only: keep RLS enabled, no client-role policies or grants, and verify membership or ownership (and list visibility) in server handlers before privileged access; this prevents direct browser access to private conversations and private lists.
@@ -35,3 +37,4 @@ use the editor.
 - Diary tables (`diaries`, `diary_chapters`, `diary_followers`, docs/banco/10-diarios.sql) are server-only: private diaries only go to their owner, `notes` never goes to anyone else, and captures are stored as paths in the closed bucket (`src/lib/diary-db.ts`), handed out only as links that expire. `diary_followers` points at `auth.users` so PostgREST keeps a single path to `profiles`.
 - Safety tables (`privacy_settings`, `moderators`, `conversations`, `direct_messages`, `birth_dates`, `dating_profiles`, `dating_choices`), the tier list tables (`tier_lists`, `tier_list_comments`), `profile_styles`, the Arcade tables (`arcade_rounds`, `arcade_duels`; rounds hold the answers, send them only through `viewRound`) the competition tables (`list_votes`, `competition_settings`, `competition_periods`, `competition_champions`, `event_medals`, `personal_goals`; goals only ever go to their owner, and anything shown to the whole site also leaves out `outOfPublic` from `src/lib/competition-db.ts`) and the activity feed tables (`activities`, `activity_likes`, `activity_saves`, `activity_comments`, `activity_settings`) are server-only too. Any server function that returns one person's content to another must filter it with `blockedWith` or `hiddenFrom` from `src/lib/people-db.ts`, because the service role bypasses the RLS rules that hide blocked and restricted profiles. Activities must go through `visibleActivity` in `src/lib/activity.ts`: episode ratings are private unless the owner turned them on. Birth dates never leave the server (only the age, inside the 18+ area) and are self-declared: do not call them verified.
 - `notifications` (docs/banco/11-notificacoes-e-catalogo.sql) is server-only and filled by the `*_notify` triggers: each person reads only their own, through `src/lib/notifications.functions.ts`, without whoever blocked or was blocked. `titles.external_id` (`wikidata:Q...`) is unique: anything that adds titles must go through `findSame` in `src/lib/same-title.ts` first. To join two entries, run `select private.merge_titles('old', 'kept')` and add the pair to `MERGED` in that file.
+- Books (docs/banco/12-livros.sql): the work is a `titles` row of kind `livro` (ids end in `-livro`, `info` holds the authors) plus a `books` row; printings are `book_editions`. Both are readable by signed-in users and written only by `src/lib/books.functions.ts`, which re-reads Open Library (or Google Books, with the optional `GOOGLE_BOOKS_API_KEY` secret) instead of trusting the browser and looks for the same work by key, ISBN and name + author before adding. `book_reading` and `book_finishes` are server-only and only ever go to their owner; their dates follow the library status through the `library_books` and `reading_finish` triggers. Lookups on Wikipedia/TVMaze and competitions use `ScreenKind`, which leaves books out.

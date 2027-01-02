@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Loader2, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { kindLabel, libraryQuery, titlesQuery, type Kind, type Title } from "@/lib/db";
-import { findCharacters } from "@/lib/lookup";
+import { charactersOf } from "./useTitleFinder";
 import {
   allItems,
   convertRows,
@@ -344,7 +344,7 @@ function TitleChooser({ titles, onPick }: { titles: Title[]; onPick: (t: Title) 
     <section className="mt-6">
       <h2 className="font-bold">De onde são os personagens?</h2>
       <div className="mb-3 mt-3 flex gap-2">
-        {(["serie", "filme", "jogo"] as const).map((k) => (
+        {(["serie", "filme", "jogo", "livro"] as const).map((k) => (
           <button
             key={k}
             type="button"
@@ -464,8 +464,7 @@ function Options({
     enabled: isPeople && !!title,
     staleTime: Infinity,
     retry: 1,
-    queryFn: () =>
-      findCharacters({ name: title!.name, kind: title!.kind as Kind, year: title!.year }),
+    queryFn: () => charactersOf(title!),
   });
   const options = useMemo(() => {
     const mine = new Set((library ?? []).map((l) => l.title_id));

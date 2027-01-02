@@ -18,7 +18,7 @@ import {
   resultsOf,
   specialMedals,
 } from "./competition-db";
-import type { Kind } from "./db";
+import type { ScreenKind as Kind } from "./db";
 import { check, hiddenFrom, openDb, PERSON, type Person } from "./people-db";
 
 /**

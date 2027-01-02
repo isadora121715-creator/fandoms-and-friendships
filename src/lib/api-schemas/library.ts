@@ -7,6 +7,7 @@ const STATUSES: Record<string, string[]> = {
   jogo: ["Quero jogar", "Jogando", "Concluído", "Abandonado"],
   serie: ["Quero assistir", "Assistindo", "Assistido", "Abandonado"],
   filme: ["Quero assistir", "Assistido", "Abandonado"],
+  livro: ["Quero ler", "Lendo", "Lido", "Pausado", "Abandonado", "Relendo"],
 };
 
 export function statusesFor(kind: string): string[] {

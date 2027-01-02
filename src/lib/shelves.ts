@@ -58,6 +58,8 @@ export function matchTitles(
       (!genre || onReleases || t.genres.includes(genre)) &&
       (!ql ||
         t.name.toLowerCase().includes(ql) ||
+        // A book is also found by who wrote it.
+        (t.kind === "livro" && t.info.toLowerCase().includes(ql)) ||
         t.genres.some((g) => g.toLowerCase().includes(ql))),
   );
 }

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Medal } from "./competition";
-import type { Kind } from "./db";
+import type { ScreenKind as Kind } from "./db";
 import { LIST_MIN, membershipOf, type Membership } from "./membership";
 import { check, hiddenFrom, missing, openDb, type From } from "./people-db";
 

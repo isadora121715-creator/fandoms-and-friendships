@@ -1,16 +1,16 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Globe, Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { kindLabel, type Kind } from "@/lib/db";
 import { useImportTitle, useNewTitles } from "./useTitleFinder";
 
 /**
- * Searches Wikipedia for titles that aren't in the catalog yet; picking one imports it
+ * Searches Wikipedia, and Open Library for books, for titles that aren't in the catalog yet; picking one imports it
  * (name, year, genres and synopsis are pulled automatically) and opens its page.
  */
 export function WebSearch({ q, kind }: { q: string; kind?: Kind }) {
   const navigate = useNavigate();
-  const { found, searching, failed } = useNewTitles(q, kind);
+  const { found, here, searching, failed } = useNewTitles(q, kind);
   const { add, adding } = useImportTitle((t) => {
     toast.success(`${t.name} adicionado ao catálogo`);
     void navigate({ to: "/titulo/$id", params: { id: t.id } });
@@ -29,14 +29,40 @@ export function WebSearch({ q, kind }: { q: string; kind?: Kind }) {
           A busca na web não está disponível agora. Tente de novo em instantes.
         </p>
       )}
-      {!searching && !failed && found.length === 0 && (
+      {!searching && !failed && found.length === 0 && here.length === 0 && (
         <p className="mt-2 text-sm text-muted-foreground">
           Nenhum resultado novo — o que encontramos já está no catálogo.
+        </p>
+      )}
+      {here.length > 0 && (
+        <p className="mt-2 text-sm">
+          Já está na loja:{" "}
+          {here.map((t, i) => (
+            <span key={t.id}>
+              {i > 0 && ", "}
+              <Link
+                to="/titulo/$id"
+                params={{ id: t.id }}
+                className="font-semibold underline underline-offset-2"
+              >
+                {t.name}
+              </Link>
+            </span>
+          ))}
         </p>
       )}
       <ul className="mt-3 divide-y divide-border">
         {found.map((r) => (
           <li key={r.pageTitle} className="flex items-center gap-3 py-2">
+            {r.cover && (
+              <img
+                src={r.cover}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="h-14 w-10 shrink-0 rounded-sm object-cover"
+              />
+            )}
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{r.name}</p>
               <p className="truncate text-xs text-muted-foreground">
@@ -59,7 +85,13 @@ export function WebSearch({ q, kind }: { q: string; kind?: Kind }) {
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[11px] text-muted-foreground">Informações da Wikipédia.</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">
+        {kind === "livro"
+          ? "Livros da Open Library, com sinopses da Wikipédia."
+          : kind
+            ? "Informações da Wikipédia."
+            : "Informações da Wikipédia e da Open Library."}
+      </p>
     </section>
   );
 }

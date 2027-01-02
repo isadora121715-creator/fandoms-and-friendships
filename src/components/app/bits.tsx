@@ -1,11 +1,16 @@
 import { Link } from "@tanstack/react-router";
-import { Star, Gamepad2, Tv, Film } from "lucide-react";
+import { BookOpen, Star, Gamepad2, Tv, Film } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type Title, type Kind, kindLabel } from "@/lib/db";
 import { cn } from "@/lib/utils";
 import { useCover } from "./useCover";
 
-const icon: Record<Kind, typeof Film> = { jogo: Gamepad2, serie: Tv, filme: Film };
+const icon: Record<Kind, typeof Film> = {
+  jogo: Gamepad2,
+  serie: Tv,
+  filme: Film,
+  livro: BookOpen,
+};
 
 /**
  * Deterministic cover art, generated per title from its id/kind/hue — never a real

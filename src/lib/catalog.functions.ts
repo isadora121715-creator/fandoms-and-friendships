@@ -291,7 +291,8 @@ export const titleCover = createServerFn({ method: "POST" })
         .eq("id", data.id)
         .maybeSingle()
     ).data;
-    if (!t) return { url: null };
+    // Books bring theirs from Open Library when they are added.
+    if (!t || t.kind === "livro") return { url: null };
     return { url: await findCover({ name: t.name, kind: t.kind as Kind, year: t.year }) };
   });
 
@@ -468,6 +469,14 @@ export const enrichTitle = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const t = (await supabaseAdmin.from("titles").select("*").eq("id", data.id).maybeSingle()).data;
     if (!t || t.synopsis) return { patch: null };
+    if (t.kind === "livro") {
+      const { wikiBook } = await import("./book-wiki");
+      const page = await attempt(() =>
+        wikiBook({ name: t.name, original: null, authors: t.info ? t.info.split(", ") : [] }),
+      );
+      const synopsis = page?.extract ? trimSynopsis(page.extract) : MISSING;
+      return { patch: { synopsis } as { synopsis: string; year?: number; genres?: string[] } };
+    }
     const kind = t.kind as Kind;
     const norm = slugify(t.name);
     const pages = await wikiSearch(`${t.name} ${HINT[kind]}`, 10);

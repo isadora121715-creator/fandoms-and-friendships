@@ -93,8 +93,8 @@ export function TitleSearch({
             aria-controls={`${id}-list`}
             aria-autocomplete="list"
             {...(last >= 0 ? { "aria-activedescendant": `${id}-${active}` } : {})}
-            aria-label="Buscar jogo, série ou filme"
-            placeholder="Buscar jogo, série ou filme"
+            aria-label="Buscar jogo, série, filme ou livro"
+            placeholder="Buscar jogo, série, filme ou livro"
             autoComplete="off"
             value={q}
             onChange={(e) => {

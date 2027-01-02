@@ -1,5 +1,7 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { TITLE_IMAGES } from "@/lib/catalog-images";
+import { booksQuery } from "@/lib/books";
+import { BOOK_COVERS } from "@/lib/books-index";
 import { titleCover } from "@/lib/catalog.functions";
 import type { Title } from "@/lib/db";
 import { findCoverInBrowser, type Kind } from "@/lib/lookup";
@@ -40,7 +42,9 @@ export function rememberCover(qc: QueryClient, id: string, url: string | null) {
  */
 export function useCover(id: string): string | null {
   const qc = useQueryClient();
-  const known = id in TITLE_IMAGES;
+  const isBook = id.endsWith("-livro");
+  const known = id in TITLE_IMAGES || isBook;
+  const { data: books } = useQuery({ ...booksQuery, enabled: isBook && !(id in BOOK_COVERS) });
   const { data } = useQuery({
     queryKey: ["cover", id],
     enabled: !!id && !known,
@@ -61,5 +65,6 @@ export function useCover(id: string): string | null {
       return url;
     },
   });
+  if (isBook) return BOOK_COVERS[id] ?? books?.get(id)?.cover_url ?? null;
   return known ? (TITLE_IMAGES[id] ?? null) : (data ?? null);
 }

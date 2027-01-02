@@ -327,7 +327,9 @@ export function ProfileStats({ lib }: { lib: LibEntry[] }) {
                   ? "concluídos"
                   : k.kind === "serie"
                     ? "assistidas"
-                    : "assistidos"}
+                    : k.kind === "livro"
+                      ? "lidos"
+                      : "assistidos"}
               </span>
             </dd>
           </div>
@@ -335,7 +337,7 @@ export function ProfileStats({ lib }: { lib: LibEntry[] }) {
         {(
           [
             ["Em andamento", s.progress],
-            ["Quero ver e jogar", s.wishes],
+            ["Quero ver, jogar e ler", s.wishes],
             [
               `Nota média${s.rated ? ` (${s.rated} ${s.rated === 1 ? "nota" : "notas"})` : ""}`,
               s.average == null ? "sem notas" : s.average.toFixed(1).replace(".", ","),

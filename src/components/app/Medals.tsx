@@ -4,7 +4,26 @@ import {
   Backpack,
   BadgeCheck,
   Binoculars,
+  Bike,
+  BookImage,
   BookOpen,
+  BookText,
+  Briefcase,
+  Church,
+  Feather,
+  Gem,
+  GraduationCap,
+  Hourglass,
+  Images,
+  Lightbulb,
+  MessageCircle,
+  NotebookPen,
+  PiggyBank,
+  Rainbow,
+  ScrollText,
+  Siren,
+  Sprout,
+  TreePalm,
   Brain,
   Building2,
   Camera,
@@ -68,7 +87,12 @@ import { profileMedals } from "@/lib/competition.functions";
 import { medalKey } from "@/lib/rankings";
 import { cn } from "@/lib/utils";
 
-export const KIND_ICON: Record<Kind, LucideIcon> = { filme: Film, serie: Tv, jogo: Gamepad2 };
+export const KIND_ICON: Record<Kind, LucideIcon> = {
+  filme: Film,
+  serie: Tv,
+  jogo: Gamepad2,
+  livro: BookOpen,
+};
 /** Symbol of each genre of SHELF_GENRES. */
 export const GENRE_ICON: Record<string, LucideIcon> = {
   "Super-heróis": Zap,
@@ -118,6 +142,25 @@ export const GENRE_ICON: Record<string, LucideIcon> = {
   Psicológico: Brain,
   Distopia: Building2,
   "Fantasia sombria": Castle,
+  Romantasia: Gem,
+  Policial: Siren,
+  "Literatura clássica": Feather,
+  "Literatura brasileira": TreePalm,
+  Autobiografia: NotebookPen,
+  "Desenvolvimento pessoal": Sprout,
+  Negócios: Briefcase,
+  Finanças: PiggyBank,
+  Filosofia: Lightbulb,
+  Religião: Church,
+  História: Hourglass,
+  "Young Adult": Bike,
+  "New Adult": GraduationCap,
+  "LGBTQIA+": Rainbow,
+  Poesia: ScrollText,
+  HQs: MessageCircle,
+  Mangás: BookImage,
+  "Graphic novels": Images,
+  "Light novels": BookText,
 };
 
 /** Symbol of each category of the competition, of collective challenges and of each event. */

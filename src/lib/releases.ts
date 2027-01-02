@@ -1,3 +1,4 @@
+import { UNDATED_BOOKS } from "./books-index";
 import type { Title } from "@/lib/db";
 
 /** Releases are followed from the start of this year on. The data below was collected for it. */
@@ -227,6 +228,8 @@ const shortDate = (iso: string) =>
     .replaceAll(" de ", " ")
     .replace(".", "");
 
+const isUndated = (id: string) => UNDATED.has(id) || UNDATED_BOOKS.includes(id);
+
 /** Titles added by people carry their own date once the catalog column exists. */
 type Dated = Pick<Title, "id" | "kind" | "year"> & { released_on?: string | null };
 const ownDate = (t: Dated) => RELEASE_DATES[t.id] ?? t.released_on ?? null;
@@ -235,7 +238,7 @@ const ownDate = (t: Dated) => RELEASE_DATES[t.id] ?? t.released_on ?? null;
 export function notOutYet(t: Dated, today = todayIso()): boolean {
   const date = ownDate(t);
   if (date) return date > today;
-  return UNDATED.has(t.id) || t.year > Number(today.slice(0, 4));
+  return isUndated(t.id) || t.year > Number(today.slice(0, 4));
 }
 
 /** When a title belongs on that shelf ("" when only the year is known), or null if it doesn't. */
@@ -248,7 +251,7 @@ export function releaseDate(
   const own = ownDate(t);
   if (shelf === UNDATED_SHELF) {
     if (own) return null;
-    return UNDATED.has(t.id) || t.year >= Number(today.slice(0, 4)) ? "" : null;
+    return isUndated(t.id) || t.year >= Number(today.slice(0, 4)) ? "" : null;
   }
   const dates = [
     own,
@@ -262,7 +265,7 @@ export function releaseDate(
   if (out) return out;
   // Only the year is known, and it is over.
   const past = t.year >= RELEASE_YEAR && t.year < Number(today.slice(0, 4));
-  return !own && past && !UNDATED.has(t.id) ? "" : null;
+  return !own && past && !isUndated(t.id) ? "" : null;
 }
 
 /** The titles of a release shelf: the latest first, or what comes first when still to come. */

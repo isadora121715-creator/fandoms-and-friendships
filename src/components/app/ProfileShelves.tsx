@@ -3,7 +3,7 @@ import { inProgress, isWish, type ShelfId } from "@/lib/universe";
 import { ResultShelf, Shelf, ShelfWall, type CaseNote } from "./Locadora";
 
 /** Profile library dressed as the rental store: the person's own shelves. */
-const KINDS: Kind[] = ["filme", "serie", "jogo"];
+const KINDS: Kind[] = ["filme", "serie", "jogo", "livro"];
 type Entry = LibEntry & { titles: Title };
 
 const ofKind = (lib: LibEntry[], kind: Kind) =>
@@ -25,7 +25,7 @@ export function entryNote(l: LibEntry): CaseNote {
 const notesOf = (entries: Entry[]) =>
   Object.fromEntries(entries.map((l) => [l.titles.id, entryNote(l)]));
 
-const FAVORITES: ShelfId[] = ["fav-filme", "fav-serie", "fav-jogo"];
+const FAVORITES: ShelfId[] = ["fav-filme", "fav-serie", "fav-jogo", "fav-livro"];
 const isEntry = (l: LibEntry): l is Entry => !!l.titles;
 
 /** The shelves above the tabs: favorites of each kind and the extra ones the person turned on. */
@@ -44,7 +44,7 @@ export function FavoriteShelves({
       entries: ofKind(favorites, kind),
     })),
     { id: "andamento", name: "Em andamento", entries: lib.filter(inProgress).filter(isEntry) },
-    { id: "desejos", name: "Quero ver e jogar", entries: lib.filter(isWish).filter(isEntry) },
+    { id: "desejos", name: "Quero ver, jogar e ler", entries: lib.filter(isWish).filter(isEntry) },
   ];
   return (
     <ShelfWall>

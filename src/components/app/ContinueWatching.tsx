@@ -1,21 +1,23 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Film, Gamepad2, Tv } from "lucide-react";
+import { BookOpen, Check, Film, Gamepad2, Tv } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { libraryQuery, type LibEntry } from "@/lib/db";
+import { inProgress } from "@/lib/universe";
 import { Poster } from "./bits";
+import { useReadings } from "./Books";
 
 /**
- * "Continue de onde parou": what the user is currently watching or playing, with a one-tap
+ * "Continue de onde parou": what the user is currently watching, playing or reading, with a one-tap
  * "next episode" check-off for series — the core loop of TV-tracking apps.
  */
 export function ContinueWatching({ userId }: { userId: string }) {
   const qc = useQueryClient();
   const { data: lib } = useQuery(libraryQuery(userId));
-  const current = (lib ?? []).filter(
-    (l) => l.titles && (l.status === "Assistindo" || l.status === "Jogando"),
-  );
+  const current = (lib ?? []).filter((l) => l.titles && inProgress(l));
+
+  const readings = useReadings(current.some((l) => l.titles!.kind === "livro"));
 
   const next = useMutation({
     mutationFn: async (l: LibEntry) => {
@@ -47,7 +49,13 @@ export function ContinueWatching({ userId }: { userId: string }) {
         {current.map((l) => {
           const t = l.titles!;
           const isSeries = t.kind === "serie";
-          const Icon = isSeries ? Tv : t.kind === "filme" ? Film : Gamepad2;
+          const Icon = isSeries
+            ? Tv
+            : t.kind === "filme"
+              ? Film
+              : t.kind === "livro"
+                ? BookOpen
+                : Gamepad2;
           return (
             <div key={l.id} className="w-32 shrink-0">
               <Poster t={t} showName={false} className="w-32" />
@@ -60,7 +68,9 @@ export function ContinueWatching({ userId }: { userId: string }) {
                   ? l.episode
                     ? `T${l.season ?? 1} · E${l.episode}`
                     : "Ainda não começou"
-                  : (l.platform ?? l.status)}
+                  : t.kind === "livro"
+                    ? (readings.textOf(t.id) ?? l.status)
+                    : (l.platform ?? l.status)}
               </p>
               {isSeries && (
                 <button

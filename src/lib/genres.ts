@@ -1,4 +1,4 @@
-type Kind = "jogo" | "serie" | "filme";
+type Kind = "jogo" | "serie" | "filme" | "livro";
 
 /**
  * Words that give a genre away in Wikipedia and Wikidata texts, most specific first. The third
@@ -44,6 +44,30 @@ const WORDS: [string, RegExp, Kind?][] = [
 
 /** Genres a title may be filed under (also the ones only the original catalog uses). */
 const GAMES_ONLY = ["Co-op", "Gestão", "Festa", "Relaxante", "Exploração"];
+/** Genres only books are filed under. */
+export const BOOK_GENRES = [
+  "Romantasia",
+  "Policial",
+  "Literatura clássica",
+  "Literatura brasileira",
+  "Autobiografia",
+  "Desenvolvimento pessoal",
+  "Negócios",
+  "Finanças",
+  "Filosofia",
+  "Religião",
+  "História",
+  "Young Adult",
+  "New Adult",
+  "LGBTQIA+",
+  "Poesia",
+  "HQs",
+  "Mangás",
+  "Graphic novels",
+  "Light novels",
+];
+/** Genres that make no sense for a book. */
+const NOT_BOOKS = ["Anime", "Animação", "Documentário", "Musical"];
 export const SHELF_GENRES = [
   ...WORDS.map(([g]) => g),
   ...GAMES_ONLY,
@@ -54,13 +78,17 @@ export const SHELF_GENRES = [
   "Psicológico",
   "Distopia",
   "Fantasia sombria",
+  ...BOOK_GENRES,
 ];
 
 /** Genres that make sense for one kind, in alphabetical order. */
 export function genresForKind(kind: Kind): string[] {
   const other = WORDS.filter(([, , only]) => only && only !== kind).map(([g]) => g);
   return SHELF_GENRES.filter(
-    (g) => !other.includes(g) && (kind === "jogo" || !GAMES_ONLY.includes(g)),
+    (g) =>
+      !other.includes(g) &&
+      (kind === "jogo" || !GAMES_ONLY.includes(g)) &&
+      !(kind === "livro" ? NOT_BOOKS : BOOK_GENRES).includes(g),
   ).sort((a, b) => a.localeCompare(b, "pt"));
 }
 

@@ -38,7 +38,7 @@ function plural(n: number, one: string, many: string) {
 /** Concrete, human explanation of why two people match. */
 function reason(m: Match, goal: Goal) {
   const games = m.commonTitles.filter((t) => t.kind === "jogo");
-  const shows = m.commonTitles.filter((t) => t.kind !== "jogo");
+  const shows = m.commonTitles.filter((t) => t.kind === "serie" || t.kind === "filme");
   if (goal === "jogar" && games.length)
     return `Vocês têm ${plural(games.length, "jogo", "jogos")} em comum na biblioteca.`;
   if (goal === "conversar" && shows.length)

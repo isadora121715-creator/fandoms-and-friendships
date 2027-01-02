@@ -9,6 +9,8 @@ import { Avatar, CoverImage, Poster, Stars } from "@/components/app/bits";
 import { PostCard } from "@/components/app/PostCard";
 import { SeriesCharacters, SeriesEpisodes, TimesWatched } from "@/components/app/Series";
 import { FILM_SLOT, saveWatchCount, useFilmWatches, useWatchSupport } from "@/lib/watch";
+import { BookAbout, bookDetails, ReadingPanel, useReadings } from "@/components/app/Books";
+import { authorsText, booksQuery, editionsQuery, sagaText } from "@/lib/books";
 import { FilmCast } from "@/components/app/FilmCast";
 import { AddToList, useListsSupport } from "@/components/app/Lists";
 import { TitleDiaries, useDiarySupport } from "@/components/app/Diary";
@@ -133,6 +135,11 @@ function TitlePage() {
   });
 
   // Films: how many times you watched it (tap "Assistido" again → 2x, 3x…).
+  const isBook = info.title?.kind === "livro";
+  const { data: books } = useQuery({ ...booksQuery, enabled: isBook });
+  const { data: editions } = useQuery({ ...editionsQuery(id), enabled: isBook });
+  const readings = useReadings(isBook);
+  const book = books?.get(id) ?? null;
   const canCount = useWatchSupport();
   const isFilm = info.title?.kind === "filme";
   const filmWatches = useFilmWatches(me.id, id, isFilm && canCount);
@@ -174,7 +181,8 @@ function TitlePage() {
     ["Tipo", kindLabel[kind]],
     ...(t.year > 0 ? [["Ano", String(t.year)] as [string, string]] : []),
     ...(t.genres.length ? [["Gêneros", t.genres.join(", ")] as [string, string]] : []),
-    ...(t.info ? [["Informações", t.info] as [string, string]] : []),
+    ...(book ? bookDetails(book, editions ?? []) : []),
+    ...(t.info && !book ? [["Informações", t.info] as [string, string]] : []),
   ];
 
   return (
@@ -198,6 +206,12 @@ function TitlePage() {
             {t.year > 0 ? ` · ${t.year}` : ""}
           </p>
           <h1 className="text-3xl font-extrabold md:text-5xl">{t.name}</h1>
+          {book && (
+            <p className="mt-1">
+              {authorsText(book.authors)}
+              {sagaText(book) && <span className="text-muted-foreground"> · {sagaText(book)}</span>}
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {info.avg != null ? (
               <span className="flex items-center gap-2">
@@ -224,7 +238,17 @@ function TitlePage() {
               </p>
               {entry && (
                 <button
-                  onClick={() => remove.mutate()}
+                  onClick={() => {
+                    // A reading has dates and pages of its own, and they go too.
+                    if (
+                      !isBook ||
+                      !readings.of(id)?.started_on ||
+                      confirm(
+                        "Remover o livro apaga também o progresso e as datas da leitura. Remover?",
+                      )
+                    )
+                      remove.mutate();
+                  }}
                   className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive"
                 >
                   <Trash2 className="h-3 w-3" />
@@ -336,6 +360,13 @@ function TitlePage() {
                 {wallpaper === id ? "Remover papel de parede" : "Papel de parede"}
               </button>
             </div>
+            {isBook && (
+              <ReadingPanel
+                titleId={id}
+                status={entry?.status ?? null}
+                onStatus={(status) => save.mutate({ status })}
+              />
+            )}
             {listing && <AddToList meId={me.id} titleId={id} />}
             {rec && <Recommend meId={me.id} titleId={id} onDone={() => setRec(false)} />}
           </div>
@@ -373,6 +404,7 @@ function TitlePage() {
               ))}
             </dl>
             {kind === "serie" && <SeriesCharacters title={t} />}
+            {book && <BookAbout title={t} book={book} />}
             <TitleTierLists titleId={id} />
           </>
         )}

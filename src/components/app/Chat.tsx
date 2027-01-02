@@ -169,7 +169,7 @@ export function ChatComposer({
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar jogo, série ou filme para indicar"
+            placeholder="Buscar jogo, série, filme ou livro para indicar"
             className="w-full rounded-md border border-input bg-muted px-3 py-1.5 text-sm outline-none focus:border-primary"
           />
           <div className="mt-1 max-h-48 overflow-y-auto">

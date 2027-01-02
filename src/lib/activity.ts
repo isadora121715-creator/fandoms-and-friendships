@@ -195,13 +195,18 @@ export function thin(list: FeedActivity[]): FeedActivity[] {
   return out;
 }
 
-const A: Record<Kind, string> = { jogo: "um jogo", serie: "uma série", filme: "um filme" };
+const A: Record<Kind, string> = {
+  jogo: "um jogo",
+  serie: "uma série",
+  filme: "um filme",
+  livro: "um livro",
+};
 /** The sentence at the top of the card. */
 export function headline(a: FeedActivity, meId: string): string {
   const what = a.title ? A[a.title.kind as Kind] : "um título";
   switch (a.kind) {
     case "comecou":
-      return `Começou ${what}!`;
+      return a.title?.kind === "livro" ? "Começou a ler um livro!" : `Começou ${what}!`;
     case "concluiu":
       return a.title?.kind === "filme" ? "Assistiu a um filme!" : `Concluiu ${what}!`;
     case "episodio":

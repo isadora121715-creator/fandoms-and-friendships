@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { FolderHeart, LayoutGrid, List as ListIcon, Store } from "lucide-react";
+import { FolderHeart, LayoutGrid, Library, List as ListIcon, Store } from "lucide-react";
 import { kindLabel, libraryQuery, meQuery, type Kind, type LibEntry, type Title } from "@/lib/db";
 import { setStoreView, useStoreView } from "@/lib/prefs";
 import {
@@ -26,7 +26,7 @@ const PAGE = 60;
 const NO_LIB: LibEntry[] = [];
 
 /** Shelves, gallery, list or collection. The choice stays in this browser. */
-export function ViewSwitch() {
+export function ViewSwitch({ books }: { books?: boolean }) {
   const view = useStoreView();
   return (
     <div
@@ -35,7 +35,8 @@ export function ViewSwitch() {
       className="mt-4 grid grid-cols-4 gap-1 rounded-lg bg-muted p-1 sm:inline-grid"
     >
       {(Object.keys(STORE_VIEWS) as StoreView[]).map((v) => {
-        const Icon = ICON[v];
+        const shelves = books && v === "locadora";
+        const Icon = shelves ? Library : ICON[v];
         return (
           <button
             key={v}
@@ -48,7 +49,7 @@ export function ViewSwitch() {
               view === v ? "bg-card font-semibold shadow" : "text-muted-foreground",
             )}
           >
-            <Icon className="h-4 w-4" /> {STORE_VIEWS[v]}
+            <Icon className="h-4 w-4" /> {shelves ? "Estante" : STORE_VIEWS[v]}
           </button>
         );
       })}

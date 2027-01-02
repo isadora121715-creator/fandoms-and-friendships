@@ -77,6 +77,7 @@ const CHOSEN: Record<Kind, string> = {
   filme: "Filme escolhido",
   serie: "Série escolhida",
   jogo: "Jogo escolhido",
+  livro: "Livro escolhido",
 };
 export function headline(h: NonNullable<Highlight>, now: number): string {
   const title = h.type === "sessao" ? h.event.title : h.title;

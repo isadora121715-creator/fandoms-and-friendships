@@ -44,7 +44,7 @@ export function loreOf(me: Person, them: Person): Lore {
     const m = byId.get(e.title_id);
     return m ? [{ title: e.titles, mine: m.rating, theirs: e.rating }] : [];
   });
-  const common: Lore["common"] = { jogo: [], serie: [], filme: [] };
+  const common: Lore["common"] = { jogo: [], serie: [], filme: [], livro: [] };
   for (const { title } of both) common[title.kind as Kind]?.push(title);
   for (const list of Object.values(common))
     list.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));

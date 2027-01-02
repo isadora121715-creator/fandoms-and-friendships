@@ -94,6 +94,7 @@ describe("Meu universo", () => {
       [1, 1],
       [1, 0],
       [3, 2],
+      [0, 0],
     ]);
     expect([s.average, s.progress, s.wishes]).toEqual([4.5, 1, 1]);
     expect(s.genres).toEqual([{ name: "Ação", n: 4 }]);

@@ -23,6 +23,7 @@ const AISLES: { k: Kind | "all"; l: string }[] = [
   { k: "jogo", l: "Jogos" },
   { k: "serie", l: "Séries" },
   { k: "filme", l: "Filmes" },
+  { k: "livro", l: "Livros" },
 ];
 
 /** Text on a rental box: over the bottom of the cover, and in place of kind and year on its tag. */
@@ -43,9 +44,17 @@ function RentalCase({ t, badge, caption }: { t: Title } & CaseNote) {
           "rental-case relative flex aspect-[2/3] overflow-hidden transition-transform duration-200 group-hover:-translate-y-2 group-focus-visible:-translate-y-2 group-focus-visible:ring-2 group-focus-visible:ring-ring motion-reduce:transition-none",
           kind === "jogo" && "flex-col",
           kind === "serie" && "rental-boxset",
+          kind === "livro" && "book-case",
         )}
       >
         {kind === "filme" && <span aria-hidden className="tape-spine w-[9%] shrink-0" />}
+        {kind === "livro" && (
+          <span
+            aria-hidden
+            className="book-spine w-[7%] shrink-0"
+            style={{ backgroundColor: `oklch(0.36 0.08 ${t.hue})` }}
+          />
+        )}
         {kind === "jogo" && (
           <span
             aria-hidden
@@ -71,7 +80,9 @@ function RentalCase({ t, badge, caption }: { t: Title } & CaseNote) {
             {t.name}
           </p>
           <p className="truncate text-[11px] leading-tight opacity-75">
-            {caption ?? `${kindLabel[kind]}${t.year > 0 ? ` · ${t.year}` : ""}`}
+            {caption ??
+              (kind === "livro" && t.info ? t.info : null) ??
+              `${kindLabel[kind]}${t.year > 0 ? ` · ${t.year}` : ""}`}
           </p>
         </div>
       </div>
@@ -230,6 +241,7 @@ export function StoreFront({
   q,
   onSearch,
   clerk,
+  books,
   children,
 }: {
   sign: string;
@@ -239,12 +251,14 @@ export function StoreFront({
   q: string;
   onSearch: (q: string) => void;
   clerk: Clerk;
+  /** The book store: spines on a shelf instead of the awning, and a bookseller at the counter. */
+  books?: boolean;
   children?: ReactNode;
 }) {
   const { clerk: who } = useMyClerk();
   return (
     <div className="overflow-hidden rounded-xl">
-      <div aria-hidden className="store-awning h-8" />
+      <div aria-hidden className={books ? "store-spines h-14" : "store-awning h-8"} />
       <div className="store-front px-4 pb-6 pt-5 sm:px-8">
         <h1 className="store-sign text-3xl sm:text-5xl">{sign}</h1>
         {intro && <p className="mt-2 text-sm sm:text-base">{intro}</p>}
@@ -278,7 +292,11 @@ export function StoreFront({
             className="flex shrink-0 items-center gap-2 self-start text-sm font-semibold underline underline-offset-4 disabled:opacity-60"
           >
             <ClerkFace c={who} size={32} />
-            {who.name ? `Pedir dica para ${who.name}` : "Pedir dica ao balconista"}
+            {who.name
+              ? `Pedir dica para ${who.name}`
+              : books
+                ? "Pedir dica ao livreiro"
+                : "Pedir dica ao balconista"}
           </button>
         </div>
       </div>

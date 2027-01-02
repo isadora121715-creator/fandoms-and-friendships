@@ -48,7 +48,7 @@ export function TitleAdder({
           placeholder={
             kind
               ? `Nome d${kind === "serie" ? "a série" : `o ${kind}`}`
-              : "Nome do jogo, série ou filme"
+              : "Nome do jogo, série, filme ou livro"
           }
           className="w-full rounded-lg border border-input bg-card py-2.5 pl-10 pr-3 text-sm outline-none focus:border-primary"
         />

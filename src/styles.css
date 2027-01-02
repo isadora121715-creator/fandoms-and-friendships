@@ -313,6 +313,55 @@ html.light {
 }
 
 /*
+ * Livraria (/livros): the same store, with books standing on a shelf instead of the awning and
+ * bookcases with sides. The colours are the Locadora's.
+ */
+.store-spines {
+  background:
+    linear-gradient(var(--shelf-wood-edge) 0 3px, var(--shelf-wood) 3px) 0 100% / 100% 10px
+      no-repeat,
+    linear-gradient(transparent 0 30%, var(--store-sign) 30% 36%, transparent 36%) 3rem 0 / 11rem
+      100%,
+    linear-gradient(90deg, oklch(0 0 0 / 0.3), transparent 15% 85%, oklch(0 0 0 / 0.3)) 0 0 / 1rem
+      100%,
+    repeating-linear-gradient(
+      90deg,
+      oklch(0.45 0.13 25) 0 1rem,
+      var(--store) 1rem 2rem,
+      oklch(0.44 0.08 160) 2rem 3rem,
+      var(--store-foreground) 3rem 4rem,
+      oklch(0.55 0.1 60) 4rem 5rem,
+      oklch(0.3 0.05 264) 5rem 7rem,
+      oklch(0.5 0.13 25) 7rem 8rem,
+      var(--store-sign) 8rem 9rem,
+      oklch(0.38 0.07 160) 9rem 11rem
+    );
+}
+.book-case {
+  background: oklch(0.93 0.02 90);
+  border-right: 4px solid;
+  border-image: repeating-linear-gradient(
+      90deg,
+      oklch(0.95 0.02 90) 0 1px,
+      oklch(0.78 0.03 80) 1px 2px
+    )
+    1;
+}
+.book-spine {
+  background-image: linear-gradient(
+    90deg,
+    oklch(1 0 0 / 0.2),
+    transparent 40%,
+    oklch(0 0 0 / 0.45)
+  );
+}
+[data-store="livraria"] .shelf {
+  border: solid var(--shelf-wood);
+  border-width: 8px 8px 0;
+  border-radius: 4px 4px 0 0;
+}
+
+/*
  * "Meu universo geek": looks a person can choose for their profile and its shelves. Each one only
  * recolours the Locadora variables inside the element that carries data-geek; "locadora" is the
  * original. --geek is the accent (stats, headings' rule), --sign-font the lettering of the signs.

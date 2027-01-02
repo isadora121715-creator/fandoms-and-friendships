@@ -17,6 +17,7 @@ export const SHELF_STATUS = {
   quero: { name: "Na sua fila", test: isWish },
   concluido: { name: "Concluídos", test: isDone },
   favorito: { name: "Favoritos", test: (e: LibEntry) => !!e.favorite },
+  pausado: { name: "Pausados", test: (e: LibEntry) => e.status === "Pausado" },
   abandonado: { name: "Abandonados", test: (e: LibEntry) => e.status === "Abandonado" },
 } as const;
 export type ShelfStatus = keyof typeof SHELF_STATUS;

@@ -19,7 +19,7 @@ import {
  * { supported: false } and the feature stays hidden.
  */
 
-export const TIER_KINDS = ["serie", "filme", "jogo", "personagem"] as const;
+export const TIER_KINDS = ["serie", "filme", "jogo", "livro", "personagem"] as const;
 export type TierKind = (typeof TIER_KINDS)[number];
 export const TIER_FORMATS = ["tier", "top5", "top10"] as const;
 export type TierFormat = (typeof TIER_FORMATS)[number];

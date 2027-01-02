@@ -8,7 +8,7 @@ import {
   type Medal,
   type Place,
 } from "./competition";
-import type { Kind } from "./db";
+import type { ScreenKind as Kind } from "./db";
 
 /** Rules of the wider competition (rankings, seasons, challenges, goals), without database access. */
 

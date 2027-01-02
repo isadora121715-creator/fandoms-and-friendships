@@ -107,6 +107,13 @@ const FACTS: Record<Kind, [Fact, string][]> = {
     ["runs", "Vezes que assistiu"],
     ["favorite_character", COMMON.favorite_character],
   ],
+  livro: [
+    ["started_on", COMMON.started_on],
+    ["finished_on", COMMON.finished_on],
+    ["percent", "Porcentagem lida"],
+    ["runs", "Vezes que leu"],
+    ["favorite_character", COMMON.favorite_character],
+  ],
 };
 export const factsOf = (kind: string) => FACTS[kind as Kind] ?? FACTS.jogo;
 

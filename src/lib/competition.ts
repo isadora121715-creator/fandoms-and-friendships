@@ -1,4 +1,4 @@
-import type { Kind } from "./db";
+import type { ScreenKind as Kind } from "./db";
 
 /** Rules of the monthly competition, without any database access. */
 export type Place = 1 | 2 | 3;

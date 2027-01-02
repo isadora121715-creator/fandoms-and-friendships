@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { kindPlural, titlesQuery, type Kind, type Title } from "@/lib/db";
+import { kindPlural, titlesQuery, type Kind, type ScreenKind, type Title } from "@/lib/db";
 import { genresForKind, SHELF_GENRES } from "@/lib/genres";
 import { genresOfTitle } from "@/lib/lookup";
 import { safetyState } from "@/lib/safety.functions";
@@ -36,8 +36,8 @@ export function AddToGenre({ genre, kind }: { genre: string; kind?: Kind | undef
           <DialogHeader>
             <DialogTitle>Adicionar em {genre}</DialogTitle>
             <DialogDescription>
-              Pesquise {kind ? kindPlural[kind].toLowerCase() : "jogos, séries e filmes"} pelo nome.
-              Todo mundo vai ver nesta prateleira.
+              Pesquise {kind ? kindPlural[kind].toLowerCase() : "jogos, séries, filmes e livros"}{" "}
+              pelo nome. Todo mundo vai ver nesta prateleira.
             </DialogDescription>
           </DialogHeader>
           <div className="min-w-0">
@@ -162,7 +162,9 @@ const tried = new Set<string>();
 export function useSortedShelves(titles: Title[] | undefined) {
   const qc = useQueryClient();
   useEffect(() => {
-    const lost = (titles ?? []).filter((t) => !t.genres.length && !tried.has(t.id)).slice(0, 6);
+    const lost = (titles ?? [])
+      .filter((t) => t.kind !== "livro" && !t.genres.length && !tried.has(t.id))
+      .slice(0, 6);
     if (!lost.length) return;
     lost.forEach((t) => tried.add(t.id));
     void (async () => {
@@ -170,7 +172,11 @@ export function useSortedShelves(titles: Title[] | undefined) {
       // One at a time: Wikipedia limits how many requests a visitor makes.
       for (const t of lost) {
         try {
-          const genres = await genresOfTitle({ name: t.name, kind: t.kind as Kind, year: t.year });
+          const genres = await genresOfTitle({
+            name: t.name,
+            kind: t.kind as ScreenKind,
+            year: t.year,
+          });
           if (genres.length)
             changed = (await fillGenres({ data: { titleId: t.id, genres } })).filled || changed;
         } catch {

@@ -4,7 +4,7 @@ import { ArrowLeft, Check, Loader2, Plus, Search, Upload, X } from "lucide-react
 import { toast } from "sonner";
 import { medalName, medalWhen } from "@/lib/competition";
 import { kindLabel, titlesQuery, type Kind, type LibEntry, type Title } from "@/lib/db";
-import { findCharacters } from "@/lib/lookup";
+import { charactersOf } from "./useTitleFinder";
 import {
   MAX_CHARACTERS,
   MAX_FANDOMS,
@@ -194,12 +194,16 @@ function CharacterPicker({
     enabled: !!title,
     staleTime: Infinity,
     retry: 1,
-    queryFn: () =>
-      findCharacters({ name: title!.name, kind: title!.kind as Kind, year: title!.year }),
+    queryFn: () => charactersOf(title!),
   });
   if (!title)
     return (
-      <TitlePicker lib={lib} skip={[]} label="De qual jogo, série ou filme?" onPick={setTitle} />
+      <TitlePicker
+        lib={lib}
+        skip={[]}
+        label="De qual jogo, série, filme ou livro?"
+        onPick={setTitle}
+      />
     );
   const add = (id: string, name: string, image: string | null) =>
     onPick({
@@ -519,7 +523,7 @@ export function UniverseEditor({
               <TitlePicker
                 lib={lib}
                 skip={style.fandoms}
-                label="Buscar jogo, série ou filme"
+                label="Buscar jogo, série, filme ou livro"
                 onPick={(t) => set({ fandoms: [...style.fandoms, t.id] })}
               />
             </div>

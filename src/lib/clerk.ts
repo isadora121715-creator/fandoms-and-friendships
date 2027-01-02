@@ -110,6 +110,7 @@ export function questionsFor(pool: Title[]): Question[] {
   const kinds = new Set(pool.map((t) => t.kind));
   // The catalog doesn't know running times: length only tells kinds and types of game apart.
   const lengths = kinds.size > 1 || kinds.has("jogo");
+  const onlyBooks = kinds.size === 1 && kinds.has("livro");
   const platforms = distinct(pool, platformOf);
   const services = distinct(pool, serviceOf);
   const list: (Question | false)[] = [
@@ -130,7 +131,7 @@ export function questionsFor(pool: Title[]): Question[] {
         { value: "emocionante", label: "Emocionante" },
       ],
     },
-    {
+    !onlyBooks && {
       id: "company",
       ask: kinds.has("jogo")
         ? "Vai ser só você ou tem companhia?"
@@ -211,6 +212,8 @@ const MOOD = {
     "Sobrevivência",
     "Psicológico",
     "Espionagem",
+    "Policial",
+    "Distopia",
   ],
 };
 const COMPANY = {
@@ -249,27 +252,29 @@ const other = {
   junto: "sozinho",
 } as const;
 
-type Length = "episodio" | "filme" | "partida" | "campanha";
+type Length = "episodio" | "filme" | "partida" | "campanha" | "leitura";
 function lengthOf(t: Title): Length {
   if (t.kind === "filme") return "filme";
   if (t.kind === "serie") return "episodio";
+  if (t.kind === "livro") return "leitura";
   const n = (list: string[]) => t.genres.filter((g) => list.includes(g)).length;
   return n(QUICK) > n(LONG) ? "partida" : "campanha";
 }
 const TIME: Record<NonNullable<Answers["time"]>, Record<Length, number>> = {
-  pouco: { episodio: 3, partida: 3, campanha: -2, filme: -5 },
-  filme: { filme: 3, episodio: 1, partida: 1, campanha: 0 },
-  noite: { campanha: 3, episodio: 2, filme: 1, partida: 0 },
+  pouco: { episodio: 3, partida: 3, campanha: -2, filme: -5, leitura: 1 },
+  filme: { filme: 3, episodio: 1, partida: 1, campanha: 0, leitura: 1 },
+  noite: { campanha: 3, episodio: 2, filme: 1, partida: 0, leitura: 2 },
 };
 const LENGTH: Record<NonNullable<Answers["length"]>, Record<Length, number>> = {
-  curto: { filme: 3, partida: 3, episodio: -3, campanha: -4 },
-  longo: { episodio: 3, campanha: 3, filme: -4, partida: -3 },
+  curto: { filme: 3, partida: 3, episodio: -3, campanha: -4, leitura: -3 },
+  longo: { episodio: 3, campanha: 3, filme: -4, partida: -3, leitura: 3 },
 };
 const FITS: Record<Length, string> = {
   episodio: "dá para ver um episódio por vez",
   filme: "começa e termina hoje",
   partida: "tem partidas rápidas",
   campanha: "rende uma campanha longa",
+  leitura: "dá para ler aos poucos",
 };
 
 /** Genres of what the person finished, liked or favourited, with how much they weigh (0–1). */

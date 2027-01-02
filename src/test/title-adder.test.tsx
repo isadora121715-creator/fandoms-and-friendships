@@ -6,7 +6,10 @@ const fake = vi.hoisted(() => ({ titles: [] as Record<string, unknown>[], import
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: () => ({
-      select: () => ({ order: async () => ({ data: [...fake.titles], error: null }) }),
+      select: () => {
+        const q = { order: () => q, range: async () => ({ data: [...fake.titles], error: null }) };
+        return q;
+      },
     }),
   },
 }));

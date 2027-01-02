@@ -1,5 +1,5 @@
 import type { QuizTheme } from "./arcade-data";
-import type { Kind } from "./db";
+import type { ScreenKind as Kind } from "./db";
 import type { Person } from "./people-db";
 
 /** Rules of the Arcade, without database access or answers. */

@@ -1,4 +1,4 @@
-import type { Kind } from "./db";
+import type { ScreenKind as Kind } from "./db";
 
 /**
  * Handwritten content of the Arcade, keyed by catalog title id. Only the server reads it

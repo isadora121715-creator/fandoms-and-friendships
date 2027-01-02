@@ -1,5 +1,5 @@
 import type { Medal, Place } from "./competition";
-import type { Kind } from "./db";
+import type { ScreenKind as Kind } from "./db";
 import { dayOf } from "./universe";
 
 /**

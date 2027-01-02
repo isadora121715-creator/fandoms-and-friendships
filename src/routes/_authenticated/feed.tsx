@@ -257,7 +257,7 @@ function Feed() {
           {(scope === "para-voce" || empty) && ask}
 
           <div className="flex gap-1">
-            {(["all", "jogo", "serie", "filme"] as const).map((k) => (
+            {(["all", "jogo", "serie", "filme", "livro"] as const).map((k) => (
               <button
                 key={k}
                 aria-pressed={kind === k}
@@ -453,7 +453,7 @@ function FandomBar({
           <TitlePicker
             lib={lib}
             skip={fandoms}
-            label="Buscar jogo, série ou filme"
+            label="Buscar jogo, série, filme ou livro"
             onPick={(t) => !add.isPending && add.mutate(t.id)}
           />
         </div>

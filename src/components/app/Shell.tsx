@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  BookOpen,
   Home,
   Gamepad2,
   Joystick,
@@ -19,6 +20,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { meQuery, SEED_MIN_TITLES, titlesQuery } from "@/lib/db";
 import { waitingDuels } from "@/lib/arcade.functions";
 import { seedCatalog, seedReleases } from "@/lib/catalog.functions";
+import { BOOK_IDS } from "@/lib/books-index";
+import { booksQuery } from "@/lib/books";
+import { seedBooks } from "@/lib/books.functions";
 import { MUSICAL_IDS, RELEASE_DATES, UNDATED } from "@/lib/releases";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./bits";
@@ -32,6 +36,7 @@ const main = [
   { to: "/jogos", label: "Jogos", icon: Gamepad2 },
   { to: "/series", label: "Séries", icon: Tv },
   { to: "/filmes", label: "Filmes", icon: Film },
+  { to: "/livros", label: "Livros", icon: BookOpen },
 ] as const;
 const community = [
   { to: "/comunidades", label: "Comunidades", icon: Users },
@@ -63,13 +68,19 @@ function useImportOnce(needed: boolean, key: string, run: () => Promise<unknown>
       /* storage unavailable: try anyway, the import is idempotent */
     }
     run()
-      .then(() => qc.invalidateQueries({ queryKey: ["titles"] }))
+      .then(() =>
+        Promise.all([
+          qc.invalidateQueries({ queryKey: ["titles"] }),
+          qc.invalidateQueries({ queryKey: ["books"] }),
+        ]),
+      )
       .catch((e) => console.warn("Catalog import failed", e));
   }, [needed, key, run, qc]);
 }
 
 const importCatalog = () => seedCatalog();
 const importReleases = () => seedReleases();
+const importBooks = () => seedBooks();
 
 /** Imports the spreadsheet catalog, then the releases and the musicals, when they aren't there yet. */
 function useEnsureCatalog() {
@@ -81,6 +92,10 @@ function useEnsureCatalog() {
   }, [titles]);
   useImportOnce(empty, "lorebox_seeded", importCatalog);
   useImportOnce(!!titles && !empty && outdated, "lorebox_extras", importReleases);
+  // Answers null while the book tables don't exist.
+  const { data: books } = useQuery(booksQuery);
+  const noBooks = useMemo(() => !!books && BOOK_IDS.some((id) => !books.has(id)), [books]);
+  useImportOnce(!!titles && !empty && noBooks, "lorebox_books", importBooks);
 }
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -198,7 +213,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
       <Footer />
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-background/95 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-border bg-background/95 backdrop-blur md:hidden">
         {[...main, { to: "/perfil", label: "Perfil", icon: User } as const].map((n) => (
           <Link
             key={n.to}

@@ -18,6 +18,7 @@ import { Route as AuthenticatedExplorarRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedFeedRouteImport } from './routes/_authenticated/feed'
 import { Route as AuthenticatedFilmesRouteImport } from './routes/_authenticated/filmes'
 import { Route as AuthenticatedJogosRouteImport } from './routes/_authenticated/jogos'
+import { Route as AuthenticatedLivrosRouteImport } from './routes/_authenticated/livros'
 import { Route as AuthenticatedModeracaoRouteImport } from './routes/_authenticated/moderacao'
 import { Route as AuthenticatedNotificacoesRouteImport } from './routes/_authenticated/notificacoes'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
@@ -95,6 +96,11 @@ const AuthenticatedFilmesRoute = AuthenticatedFilmesRouteImport.update({
 const AuthenticatedJogosRoute = AuthenticatedJogosRouteImport.update({
   id: '/jogos',
   path: '/jogos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedLivrosRoute = AuthenticatedLivrosRouteImport.update({
+  id: '/livros',
+  path: '/livros',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedModeracaoRoute = AuthenticatedModeracaoRouteImport.update({
@@ -289,6 +295,7 @@ export interface FileRoutesByFullPath {
   '/feed': typeof AuthenticatedFeedRoute
   '/filmes': typeof AuthenticatedFilmesRoute
   '/jogos': typeof AuthenticatedJogosRoute
+  '/livros': typeof AuthenticatedLivrosRoute
   '/moderacao': typeof AuthenticatedModeracaoRoute
   '/notificacoes': typeof AuthenticatedNotificacoesRoute
   '/perfil': typeof AuthenticatedPerfilRoute
@@ -333,6 +340,7 @@ export interface FileRoutesByTo {
   '/feed': typeof AuthenticatedFeedRoute
   '/filmes': typeof AuthenticatedFilmesRoute
   '/jogos': typeof AuthenticatedJogosRoute
+  '/livros': typeof AuthenticatedLivrosRoute
   '/moderacao': typeof AuthenticatedModeracaoRoute
   '/notificacoes': typeof AuthenticatedNotificacoesRoute
   '/perfil': typeof AuthenticatedPerfilRoute
@@ -379,6 +387,7 @@ export interface FileRoutesById {
   '/_authenticated/feed': typeof AuthenticatedFeedRoute
   '/_authenticated/filmes': typeof AuthenticatedFilmesRoute
   '/_authenticated/jogos': typeof AuthenticatedJogosRoute
+  '/_authenticated/livros': typeof AuthenticatedLivrosRoute
   '/_authenticated/moderacao': typeof AuthenticatedModeracaoRoute
   '/_authenticated/notificacoes': typeof AuthenticatedNotificacoesRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
@@ -425,6 +434,7 @@ export interface FileRouteTypes {
     | '/feed'
     | '/filmes'
     | '/jogos'
+    | '/livros'
     | '/moderacao'
     | '/notificacoes'
     | '/perfil'
@@ -469,6 +479,7 @@ export interface FileRouteTypes {
     | '/feed'
     | '/filmes'
     | '/jogos'
+    | '/livros'
     | '/moderacao'
     | '/notificacoes'
     | '/perfil'
@@ -514,6 +525,7 @@ export interface FileRouteTypes {
     | '/_authenticated/feed'
     | '/_authenticated/filmes'
     | '/_authenticated/jogos'
+    | '/_authenticated/livros'
     | '/_authenticated/moderacao'
     | '/_authenticated/notificacoes'
     | '/_authenticated/perfil'
@@ -626,6 +638,13 @@ declare module '@tanstack/react-router' {
       path: '/jogos'
       fullPath: '/jogos'
       preLoaderRoute: typeof AuthenticatedJogosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/livros': {
+      id: '/_authenticated/livros'
+      path: '/livros'
+      fullPath: '/livros'
+      preLoaderRoute: typeof AuthenticatedLivrosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/moderacao': {
@@ -876,6 +895,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFeedRoute: typeof AuthenticatedFeedRoute
   AuthenticatedFilmesRoute: typeof AuthenticatedFilmesRoute
   AuthenticatedJogosRoute: typeof AuthenticatedJogosRoute
+  AuthenticatedLivrosRoute: typeof AuthenticatedLivrosRoute
   AuthenticatedModeracaoRoute: typeof AuthenticatedModeracaoRoute
   AuthenticatedNotificacoesRoute: typeof AuthenticatedNotificacoesRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
@@ -907,6 +927,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFeedRoute: AuthenticatedFeedRoute,
   AuthenticatedFilmesRoute: AuthenticatedFilmesRoute,
   AuthenticatedJogosRoute: AuthenticatedJogosRoute,
+  AuthenticatedLivrosRoute: AuthenticatedLivrosRoute,
   AuthenticatedModeracaoRoute: AuthenticatedModeracaoRoute,
   AuthenticatedNotificacoesRoute: AuthenticatedNotificacoesRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,

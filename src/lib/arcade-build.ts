@@ -8,7 +8,7 @@ import {
   type QuizTheme,
 } from "./arcade-data";
 import { TITLE_IMAGES } from "./catalog-images";
-import type { Kind } from "./db";
+import type { ScreenKind as Kind } from "./db";
 import { notOutYet, RELEASE_YEAR } from "./releases";
 import { MERGED } from "./same-title";
 

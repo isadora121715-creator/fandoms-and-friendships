@@ -40,7 +40,7 @@ export const savedActivitiesQuery = {
   queryFn: () => savedActivities(),
 };
 
-const DONE = ["Concluído", "Assistido"];
+const DONE = ["Concluído", "Assistido", "Lido"];
 
 function Details({ a }: { a: FeedActivity }) {
   if (a.kind === "medalha")
